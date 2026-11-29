@@ -1,0 +1,66 @@
+[project]
+name = "devicedesk"
+version = "0.1.0"
+description = "Desk and Meeting Room booking for the team's office"
+authors = [
+    { name = "Md. Shakib Uz Zaman", email = "68014418+shakib-root@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170.24",
+    "import-linter>=2.17",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "semgrep>=1.187.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "DTZ", "T20", "S", "PT", "PTH", "RET", "C4", "PIE", "ERA", "PGH", "TID", "PL"]
+ignore = ["PLR0913", "PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+"scripts/**" = ["T20", "S603", "S607", "PLR0904", "PLR0911", "PLR0912", "PLR0915", "PLR0917"]
+
+[tool.pyright]
+include = ["src", "tests", "scripts"]
+extraPaths = ["scripts"]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+venvPath = "."
+venv = ".venv"
+reportMissingModuleSource = "error"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+addopts = "-q --strict-markers"
+
+[tool.importlinter]
+root_packages = ["devicedesk"]
+
+[[tool.importlinter.contracts]]
+name = "Features expose only their public module"
+type = "private_modules"
+packages_with_private_modules = ["devicedesk"]
+broken_contract_guidance = "Import the feature's public interface instead (from devicedesk.<feature> import Name). If the name isn't exported there, add it to that feature's __init__.py, or move the shared code into the feature that owns it. Implementation modules are named _private.py on purpose."
+
+[[tool.importlinter.contracts]]
+name = "Only the web layer depends on the web layer"
+type = "forbidden"
+source_modules = ["devicedesk.identity", "devicedesk.layout", "devicedesk.booking", "devicedesk.ops"]
+forbidden_modules = ["devicedesk.web"]
+broken_contract_guidance = "devicedesk.web is the top layer: it renders pages from the other features. Move the shared piece down into the feature that owns the data, and have web call it."

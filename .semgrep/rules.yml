@@ -1,0 +1,49 @@
+rules:
+  - id: no-hidden-now
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: ["src/devicedesk/**"]
+      exclude: ["**/_clock.py"]
+    pattern-either:
+      - pattern: datetime.now(...)
+      - pattern: datetime.utcnow()
+      - pattern: datetime.datetime.now(...)
+      - pattern: datetime.datetime.utcnow()
+      - pattern: date.today()
+      - pattern: datetime.date.today()
+      - pattern: time.time()
+    message: >-
+      Don't read the current time here. Take a Clock argument and call it
+      (the spec says every Booking call takes the actor and a clock explicitly).
+      Only the clock implementation in a module named _clock.py may read the system time.
+
+  - id: no-environment-outside-settings
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: ["src/devicedesk/**"]
+      exclude: ["**/_settings.py"]
+    pattern-either:
+      - pattern: os.environ
+      - pattern: os.getenv(...)
+      - pattern: os.environ.get(...)
+    message: >-
+      Don't read environment variables here. Add the setting to the settings
+      module (a module named _settings.py), validate it there, and pass the
+      value in. Settings come only from environment variables or Fly secrets.
+
+  - id: no-formatted-sql
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: ["src/devicedesk/**"]
+    pattern-either:
+      - pattern: $DB.execute(f"...", ...)
+      - pattern: $DB.execute("..." % $X, ...)
+      - pattern: $DB.execute("...".format(...), ...)
+      - pattern: sqlalchemy.text(f"...")
+      - pattern: text(f"...")
+    message: >-
+      Don't build SQL with string formatting. Use bound parameters
+      (text("... WHERE id = :id") with {"id": value}) or the SQLAlchemy expression API.

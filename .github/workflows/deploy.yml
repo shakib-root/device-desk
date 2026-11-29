@@ -1,0 +1,56 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check for a Fly config
+        id: fly
+        run: |
+          if [ -f fly.toml ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else
+            echo "::notice::No fly.toml yet; ticket 02 (#3) adds it. Skipping the deploy."
+            echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: superfly/flyctl-actions/setup-flyctl@1.5
+        if: steps.fly.outputs.present == 'true'
+      - name: Stage runtime secrets
+        if: steps.fly.outputs.present == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
+          ENTRA_CLIENT_ID: ${{ secrets.ENTRA_CLIENT_ID }}
+          ENTRA_CLIENT_SECRET: ${{ secrets.ENTRA_CLIENT_SECRET }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          SMOKE_TOKEN: ${{ secrets.SMOKE_TOKEN }}
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+        run: |
+          set -- 
+          for name in ENTRA_TENANT_ID ENTRA_CLIENT_ID ENTRA_CLIENT_SECRET ADMIN_EMAILS SMOKE_TOKEN METRICS_TOKEN; do
+            value=$(printenv "$name" || true)
+            if [ -n "$value" ]; then set -- "$@" "$name=$value"; fi
+          done
+          flyctl secrets set --stage --app nc-devicedesk "$@"
+      - name: Deploy this SHA
+        if: steps.fly.outputs.present == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl deploy --remote-only --app nc-devicedesk \
+            --image-label "${{ github.sha }}" \
+            --env GIT_SHA="${{ github.sha }}"

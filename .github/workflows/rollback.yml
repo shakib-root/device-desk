@@ -1,0 +1,32 @@
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Git SHA whose image to redeploy
+        required: true
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: rollback
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: superfly/flyctl-actions/setup-flyctl@1.5
+      - name: Redeploy the image for that SHA
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          case "$SHA" in *[!0-9a-f]*|"") echo "::error::Not a git SHA: $SHA"; exit 1;; esac
+          flyctl deploy --app nc-devicedesk --image "registry.fly.io/nc-devicedesk:$SHA" \
+            --env GIT_SHA="$SHA"

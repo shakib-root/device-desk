@@ -1,0 +1,53 @@
+[implement]
+model = "claude-sonnet-5-5"
+effort = "high"
+timeout_minutes = 45
+max_turns = 400
+
+[review]
+model = "claude-opus-5-5"
+effort = "high"
+timeout_minutes = 30
+max_turns = 150
+
+[critique]
+model = "claude-sonnet-5-5"
+effort = "high"
+timeout_minutes = 30
+max_turns = 150
+
+[triage]
+model = "claude-opus-5-5"
+effort = "high"
+timeout_minutes = 15
+max_turns = 40
+
+[product_owner]
+model = "claude-opus-5-5"
+effort = "high"
+timeout_minutes = 30
+max_turns = 80
+
+[retro]
+model = "claude-opus-5-5"
+effort = "high"
+timeout_minutes = 45
+max_turns = 200
+
+[persona]
+model = "claude-sonnet-5-5"
+effort = "high"
+timeout_minutes = 45
+max_turns = 250
+
+[reproduce]
+model = "claude-sonnet-5-5"
+effort = "high"
+timeout_minutes = 45
+max_turns = 250
+
+[maintain]
+model = "claude-haiku-5-5"
+effort = "high"
+timeout_minutes = 45
+max_turns = 250
