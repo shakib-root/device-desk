@@ -1,0 +1,42 @@
+name: design-critique-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  mark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the gate from main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: gate
+      - name: Check out the pull request
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Post the design-critique status
+        working-directory: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch origin main
+          kind=$(uv run --no-project --python 3.14 python ../gate/scripts/check_evidence.py --sha "$SHA" --kind-only)
+          if [ "$kind" = "ui" ]; then
+            state=pending; description="UI change: waiting for the design critique session"
+          else
+            state=success; description="Not a UI change"
+          fi
+          gh api "repos/${{ github.repository }}/statuses/$SHA" \
+            -f state="$state" -f context=design-critique -f description="$description"

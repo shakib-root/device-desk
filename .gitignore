@@ -9,3 +9,9 @@ __pycache__/
 *.sqlite3
 *.db
 STOP
+.evidence/
+runs/
+run-status.md
+.worktrees/
+feedback/personas/
+node_modules/

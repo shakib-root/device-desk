@@ -1,0 +1,98 @@
+{
+  "enabledPlugins": {
+    "mattpocock-skills@mattpocock": true,
+    "pstack@cursor-plugins": true
+  },
+  "extraKnownMarketplaces": {
+    "mattpocock": {
+      "source": {
+        "source": "github",
+        "repo": "mattpocock/skills"
+      }
+    },
+    "cursor-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "cursor/plugins",
+        "sparsePaths": [
+          ".claude-plugin",
+          "harness/pstack/claude-code"
+        ]
+      }
+    }
+  },
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(uv run *)",
+      "Bash(uv sync*)",
+      "Bash(uv add *)",
+      "Bash(uv remove *)",
+      "Bash(uv lock*)",
+      "Bash(python scripts/devicedesk-ctl *)",
+      "Bash(python scripts/drive.py*)",
+      "Bash(uv run playwright install*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git branch*)",
+      "Bash(git fetch*)",
+      "Bash(git pull*)",
+      "Bash(git log*)",
+      "Bash(git show *)",
+      "Bash(git rev-parse *)",
+      "Bash(git ls-files*)",
+      "Bash(git stash*)",
+      "Bash(git restore *)",
+      "Bash(git push origin agent/*)",
+      "Bash(git push -u origin agent/*)",
+      "Bash(gh issue *)",
+      "Bash(gh pr *)",
+      "Bash(gh label *)",
+      "Bash(gh workflow run *)",
+      "Bash(gh run view *)",
+      "Bash(gh run list*)",
+      "Bash(gh api repos/*/statuses/*)",
+      "Bash(ls*)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(rm *)",
+      "Bash(touch *)",
+      "Bash(curl -s http://localhost*)",
+      "Bash(curl http://localhost*)",
+      "Bash(sqlite3 *)",
+      "Bash(which *)",
+      "Bash(pwd)",
+      "Bash(sleep *)",
+      "Bash(kill *)",
+      "Bash(pkill -f uvicorn*)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git push * main)",
+      "Bash(git reset --hard*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh secret*)",
+      "Bash(gh pr merge*)",
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~*)",
+      "Bash(rm -rf ..*)",
+      "Bash(rm -rf $HOME*)",
+      "Read(./.env*)",
+      "Read(**/.env*)",
+      "Bash(cat *.env*)",
+      "Bash(*printenv*)",
+      "Bash(env)",
+      "Bash(fly *)",
+      "Bash(flyctl *)"
+    ]
+  }
+}

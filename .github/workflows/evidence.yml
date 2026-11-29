@@ -1,0 +1,33 @@
+name: evidence
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    name: evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the gate from main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: gate
+      - name: Check out the pull request
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Check the published Evidence
+        working-directory: pr
+        run: |
+          git fetch origin main evidence
+          uv run --no-project --python 3.14 python ../gate/scripts/check_evidence.py \
+            --sha "${{ github.event.pull_request.head.sha }}"
