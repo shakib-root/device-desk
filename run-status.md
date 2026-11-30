@@ -120,3 +120,26 @@ Add a row each time you act at a gate.
 | 2026-12-01 02:52 | #3 | 2 | failed | 4 blocking review finding(s) | script |  |  |  |
 | 2026-12-01 02:52 | #3 | 2 | triage | ok | claude-opus-5-5 | 310,702 | 0.58 | 0.8 |
 | 2026-12-01 02:52 | #3 | 2 | triage | escalate | script |  |  |  |
+| 2026-12-01 02:53 | #4 | 1 | start | 03: Book a Desk | script |  |  |  |
+| 2026-12-01 03:24 | #4 | 1 | implement | ok | claude-sonnet-5-5 | 9,614,074 | 2.55 | 30.9 |
+| 2026-12-01 03:25 | #4 | 1 | local checks | pass | script |  |  |  |
+| 2026-12-01 03:25 | #4 | 1 | pull request | #38 (ui) | script |  |  |  |
+| 2026-12-01 03:40 | #4 | 1 | review | ok | claude-opus-5-5 | 825,186 | 2.30 | 15.1 |
+| 2026-12-01 03:40 | #4 | 1 | failed | 1 blocking review finding(s) | script |  |  |  |
+| 2026-12-01 03:40 | #4 | 2 | start | 03: Book a Desk | script |  |  |  |
+| 2026-12-01 03:43 | #4 | 2 | implement | ok | claude-sonnet-5-5 | 1,939,846 | 0.52 | 2.9 |
+| 2026-12-01 03:44 | #4 | 2 | local checks | pass | script |  |  |  |
+| 2026-12-01 03:45 | #4 | 2 | pull request | #39 (ui) | script |  |  |  |
+| 2026-12-01 03:49 | #4 | 2 | review | ok | claude-opus-5-5 | 1,496,855 | 2.24 | 4.1 |
+| 2026-12-01 03:49 | #4 | 2 | failed | 1 blocking review finding(s) | script |  |  |  |
+| 2026-12-01 03:49 | #4 | 2 | triage | ok | claude-opus-5-5 | 303,600 | 0.33 | 0.7 |
+| 2026-12-01 03:49 | #4 | 2 | triage | retry | script |  |  |  |
+| 2026-12-01 03:49 | #4 | 3 | start | 03: Book a Desk | script |  |  |  |
+| 2026-12-01 03:59 | #4 | 3 | implement | ok | claude-sonnet-5-5 | 5,242,763 | 1.22 | 9.6 |
+| 2026-12-01 04:00 | #4 | 3 | local checks | pass | script |  |  |  |
+| 2026-12-01 04:01 | #4 | 3 | pull request | #40 (ui) | script |  |  |  |
+| 2026-12-01 04:04 | #4 | 3 | review | ok | claude-opus-5-5 | 422,918 | 1.99 | 3.0 |
+| 2026-12-01 04:07 | #4 | 3 | critique | ok | claude-sonnet-5-5 | 2,541,826 | 0.68 | 3.1 |
+| 2026-12-01 04:07 | #4 | 3 | merged | #40 7733cc13fbf1 | script |  |  |  |
+| 2026-12-01 04:07 | #4 | 3 | deploy | skipped | script |  |  |  |
+| 2026-12-01 04:07 | #4 | 3 | done | merged #40; deploy skipped | script |  |  |  |
