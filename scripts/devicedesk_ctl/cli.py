@@ -89,6 +89,13 @@ def _goto(parser: argparse.ArgumentParser) -> None:
     _url(parser)
 
 
+def _book(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("kind", choices=("desk",), help="what to book (rooms arrive later)")
+    parser.add_argument("space_id", help="the Desk id, e.g. a1-d3 (the state command lists them)")
+    parser.add_argument("--date", type=iso_date, required=True, help="the day, YYYY-MM-DD")
+    _url(parser)
+
+
 def _state(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--date", type=iso_date, help="the date to show, YYYY-MM-DD (default today)"
@@ -152,6 +159,7 @@ COMMANDS = (
     Command("reset", "restart the app on an empty database", True, _reset, commands.reset),
     Command("login", "sign in through test login", True, _login, commands.login),
     Command("goto", "open floor-plan, my-bookings or admin", True, _goto, commands.goto),
+    Command("book", "book a Desk as the signed-in Member", True, _book, commands.book),
     Command("state", "print the State of every Space as JSON", True, _state, commands.state),
     Command(
         "snapshot",

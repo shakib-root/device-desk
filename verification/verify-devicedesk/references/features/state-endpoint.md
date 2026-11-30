@@ -19,7 +19,7 @@
 }
 ```
 
-States: `free`, `mine`, `taken` (with `owner` initials and name), `partly_booked` (rooms only), `blocked`.
+States: `free`, `mine`, `taken` (with `owner` initials and name), `partly_booked` (rooms only), `blocked`. Desks are `mine` or `taken` once booked (see [desk-booking.md](desk-booking.md)); `mine` has `owner: null`, `taken` has `{"initials": "RK", "name": "Rahim Khan"}`. Rooms stay `free` until Room Bookings arrive, and `blocked` until Blocks.
 
 ## CLI
 

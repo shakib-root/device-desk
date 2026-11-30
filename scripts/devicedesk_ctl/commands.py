@@ -1,9 +1,11 @@
+import html
+import re
 import shutil
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Page, sync_playwright
 
 from devdriver import jsonv
 from devicedesk_ctl import server
@@ -38,6 +40,10 @@ SIGN_IN_PATH = "/login"
 SIGN_IN_NEXT = invoke("login", "--as", "member")
 SCREENSHOT_EXAMPLE = invoke("screenshot", "floor-plan.png", "--viewport", "desktop")
 DEFAULT_TAIL = 50
+CONFIRM_BUTTON = "Confirm booking"
+REDIRECT_STATUSES = (301, 302, 303, 307, 308)
+TAG = re.compile(r"<[^>]+>")
+REFUSAL = re.compile(r'data-refusal="(?P<reason>[a-z_]+)"[^>]*>(?P<message>.*?)</p>', re.DOTALL)
 
 
 def dry_run(summary: str, would: list[str]) -> Result:
@@ -233,6 +239,95 @@ def goto(workspace: Workspace, args: Args) -> Result:
         "status": status,
         "title": title,
     }
+
+
+def _booking_error(reason: str, message: str, date: str) -> CtlError:
+    if reason in {"desk_taken", "already_booked_that_day"}:
+        return CtlError(message, invoke("state", "--date", date))
+    return CtlError(message, invoke("state"))
+
+
+def _text_of(markup: str) -> str:
+    return " ".join(html.unescape(TAG.sub("", markup)).split())
+
+
+def _preview_booking(workspace: Workspace, target: str, desk_id: str, date: str) -> Result:
+    base = target.split("/desks/", maxsplit=1)[0]
+    with sync_playwright() as playwright:
+        context = playwright.request.new_context(
+            storage_state=workspace.session_file if workspace.session_file.exists() else None
+        )
+        try:
+            response = context.get(target, max_redirects=0)
+            status = response.status
+            body = response.text()
+        except PlaywrightError as error:
+            raise _unreachable(base, error) from error
+        finally:
+            context.dispose()
+    if status in REDIRECT_STATUSES:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    if status == 404:
+        raise CtlError(
+            f"The app has no Desk '{desk_id}'. List the ids with state.", invoke("state")
+        )
+    found = REFUSAL.search(body)
+    if found is not None:
+        raise _booking_error(found.group("reason"), _text_of(found.group("message")), date)
+    if status >= 400:
+        raise CtlError(
+            f"The booking page answered HTTP {status}.", invoke("server-log", "--tail", "20")
+        )
+    return dry_run(
+        f"book would book Desk {desk_id} for {date}.",
+        [f"open {target}", f"press Confirm booking for {desk_id} on {date}"],
+    )
+
+
+def book(workspace: Workspace, args: Args) -> Result:
+    desk_id = args.text("space_id")
+    date = args.text("date")
+    base = server.target_url(workspace, args.maybe("url"))
+    target = f"{base}/desks/{quote(desk_id, safe='')}/book?date={date}"
+    if args.flag("dry_run"):
+        return _preview_booking(workspace, target, desk_id, date)
+    with open_page(workspace, "book") as page:
+        try:
+            response = page.goto(target)
+        except PlaywrightError as error:
+            raise _unreachable(base, error) from error
+        settle(page)
+        _raise_if_refused(page, response.status if response else 0, desk_id, date)
+        page.get_by_role("button", name=CONFIRM_BUTTON).click()
+        settle(page)
+        _raise_if_refused(page, 200, desk_id, date)
+        final = page.url
+        label = page.locator(f'[data-desk-id="{desk_id}"]').get_attribute("aria-label")
+    write_json(workspace.page_file, {"url": final})
+    return {
+        "ok": True,
+        "summary": f"Booked: {label or desk_id} on {date}.",
+        "desk": desk_id,
+        "date": date,
+        "url": final,
+    }
+
+
+def _raise_if_refused(page: Page, status: int, desk_id: str, date: str) -> None:
+    if urlsplit(page.url).path == SIGN_IN_PATH:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    refusal = page.locator("[data-refusal]")
+    if refusal.count():
+        reason = refusal.first.get_attribute("data-refusal") or "refused"
+        raise _booking_error(reason, _text_of(refusal.first.inner_text()), date)
+    if status == 404:
+        raise CtlError(
+            f"The app has no Desk '{desk_id}'. List the ids with state.", invoke("state")
+        )
+    if status >= 400:
+        raise CtlError(
+            f"The booking page answered HTTP {status}.", invoke("server-log", "--tail", "20")
+        )
 
 
 def _current_page(workspace: Workspace) -> str:

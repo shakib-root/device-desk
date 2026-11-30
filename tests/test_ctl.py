@@ -1,4 +1,5 @@
 import dataclasses
+import datetime as dt
 import hashlib
 import json
 import sqlite3
@@ -8,6 +9,7 @@ import sys
 from collections.abc import Generator
 from contextlib import closing
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -25,6 +27,7 @@ ALL_COMMANDS = [
     "reset",
     "login",
     "goto",
+    "book",
     "state",
     "snapshot",
     "screenshot",
@@ -39,6 +42,7 @@ WRITES = {
     "reset",
     "login",
     "goto",
+    "book",
     "state",
     "screenshot",
     "console",
@@ -47,6 +51,25 @@ WRITES = {
     "cleanup",
 }
 SIGN_IN_NEXT = f"{INVOCATION} login --as member"
+
+
+DHAKA = ZoneInfo("Asia/Dhaka")
+FRIDAY = 4
+SATURDAY = 5
+
+
+def work_day_ahead(days: int = 1) -> str:
+    date = dt.datetime.now(DHAKA).date() + dt.timedelta(days=days)
+    while date.weekday() in {FRIDAY, SATURDAY}:
+        date += dt.timedelta(days=1)
+    return date.isoformat()
+
+
+def next_friday() -> str:
+    date = dt.datetime.now(DHAKA).date()
+    while date.weekday() != FRIDAY:
+        date += dt.timedelta(days=1)
+    return date.isoformat()
 
 
 def chromium_ready() -> bool:
@@ -225,6 +248,25 @@ ERROR_CASES = [
         ["screenshot", "a.jpg", "--viewport", "phone"], "idle", id="a screenshot that isn't a png"
     ),
     pytest.param(["state", "--diff", "missing.json"], "idle", id="a missing diff file"),
+    pytest.param(["book", "desk", "a1-d1"], "idle", id="a booking without a date"),
+    pytest.param(["book", "desk", "--date", "2026-12-01"], "idle", id="a booking without a desk"),
+    pytest.param(
+        ["book", "desk", "a1-d1", "--date", "tomorrow"], "idle", id="a booking on a bad date"
+    ),
+    pytest.param(["book", "room", "mr1", "--date", "2026-12-01"], "idle", id="a room booking"),
+    pytest.param(
+        ["book", "desk", "a1-d1", "--date", "2026-12-01"], "empty", id="a booking with no app"
+    ),
+    pytest.param(
+        ["book", "desk", "a1-d1", "--date", "2026-12-01"],
+        "idle",
+        id="a booking when the app is down",
+    ),
+    pytest.param(
+        ["book", "desk", "a1-d1", "--date", "2026-12-01", "--dry-run"],
+        "idle",
+        id="a dry-run booking when the app is down",
+    ),
 ]
 
 
@@ -316,6 +358,7 @@ def test_dry_run_changes_nothing(live: Workspace, capsys: pytest.CaptureFixture[
         "reset": ["reset"],
         "login": ["login", "--as", "admin"],
         "goto": ["goto", "floor-plan"],
+        "book": ["book", "desk", "a1-d1", "--date", work_day_ahead()],
         "state": ["state"],
         "screenshot": ["screenshot", "x.png", "--viewport", "phone", "--trace"],
         "console": ["console", "--save"],
@@ -670,3 +713,136 @@ def test_wait_settle_console_and_network_log_after_browsing(
     code, console = call(capsys, signed_in, "console")
     assert code == 0
     assert console["entries"] == []
+
+
+@pytest.fixture
+def fresh_app(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Generator[Workspace]:
+    workspace = workspace_in(tmp_path)
+    code, _ = call(capsys, workspace, "reset")
+    assert code == 0
+    yield workspace
+    server.stop(workspace)
+
+
+def desk_states(
+    capsys: pytest.CaptureFixture[str], workspace: Workspace, date: str
+) -> dict[str, dict[str, jsonv.JSON]]:
+    code, result = call(capsys, workspace, "state", "--date", date)
+    assert code == 0
+    spaces = jsonv.arr(jsonv.obj(result["state"])["spaces"])
+    return {jsonv.text(jsonv.obj(space)["id"]): jsonv.obj(space) for space in spaces}
+
+
+@needs_chromium
+def test_booking_a_desk_makes_it_mine_for_me_and_taken_for_others(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    code, booked = call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    assert code == 0
+    assert booked["ok"] is True
+    assert f"/areas/hall?date={date}" in jsonv.text(booked["url"])
+    assert "Hall, Desk 3, mine" in jsonv.text(booked["summary"])
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "mine"
+    call(capsys, fresh_app, "login", "--as", "sara.jahan@example.com")
+    taken = desk_states(capsys, fresh_app, date)["a1-d3"]
+    assert taken["state"] == "taken"
+    assert taken["owner"] == {"initials": "RA", "name": "rahim.khan"}
+
+
+@needs_chromium
+def test_booking_leaves_the_booked_page_open_for_a_screenshot(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", work_day_ahead())
+    code, shot = call(capsys, fresh_app, "screenshot", "after.png", "--viewport", "phone")
+    assert code == 0
+    assert Path(jsonv.text(shot["path"])).is_file()
+    code, tree = call(capsys, fresh_app, "snapshot")
+    assert code == 0
+    assert "Hall, Desk 3, mine" in jsonv.text(tree["snapshot"])
+
+
+@needs_chromium
+def test_booking_a_taken_desk_is_an_error_that_says_what_to_do_next(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    call(capsys, fresh_app, "login", "--as", "sara.jahan@example.com")
+    code, result = call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    assert code == 1
+    assert "taken a moment ago" in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} state --date {date}"
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "taken"
+
+
+@needs_chromium
+def test_booking_a_second_desk_on_a_day_is_an_error(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    code, result = call(capsys, fresh_app, "book", "desk", "a1-d4", "--date", date)
+    assert code == 1
+    assert "already have Hall, Desk 3" in jsonv.text(result["error"])
+    assert desk_states(capsys, fresh_app, date)["a1-d4"]["state"] == "free"
+
+
+@needs_chromium
+def test_booking_on_a_friday_is_an_error(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", next_friday())
+    assert code == 1
+    assert "isn't a Work Day" in jsonv.text(result["error"])
+
+
+@needs_chromium
+def test_booking_an_unknown_desk_names_the_command_that_lists_them(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = call(capsys, fresh_app, "book", "desk", "a9-d9", "--date", work_day_ahead())
+    assert code == 1
+    assert "a9-d9" in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} state"
+
+
+@needs_chromium
+def test_booking_before_signing_in_says_to_log_in(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    code, result = call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", work_day_ahead())
+    assert code == 1
+    assert result["next"] == SIGN_IN_NEXT
+
+
+@needs_chromium
+def test_a_dry_run_booking_says_what_would_happen_and_books_nothing(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date, "--dry-run")
+    assert code == 0
+    assert result["dry_run"] is True
+    assert "a1-d3" in jsonv.text(result["summary"])
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "free"
+
+
+@needs_chromium
+def test_a_dry_run_booking_reports_a_refusal_like_a_real_one(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = call(
+        capsys, fresh_app, "book", "desk", "a1-d3", "--date", next_friday(), "--dry-run"
+    )
+    assert code == 1
+    assert "isn't a Work Day" in jsonv.text(result["error"])

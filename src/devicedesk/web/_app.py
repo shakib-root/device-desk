@@ -8,9 +8,10 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from devicedesk.booking import Bookings, Clock, Refusal, State, local_today
+from devicedesk.booking import Bookings, Clock, Refusal, State, is_work_day, local_today
 from devicedesk.identity import Admin, Member, actor_for_test_login
 from devicedesk.layout import load_layout
+from devicedesk.web._desk_routes import add_desk_booking_routes
 from devicedesk.web._session import (
     local_path_or_home,
     sign_in,
@@ -89,6 +90,7 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
             date=state.date,
             date_text=date_label(state.date),
             readonly=state.readonly,
+            workday=is_work_day(state.date),
             cards=overview_cards(layout, state, state.date),
         )
 
@@ -98,7 +100,8 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
         if actor is None:
             return sign_in_redirect(request)
         state = state_for(actor, day)
-        spaces = area_views(layout, state, area_id)
+        workday = is_work_day(state.date)
+        spaces = area_views(layout, state, area_id, can_book=not state.readonly and workday)
         if spaces is None:
             raise HTTPException(status_code=404, detail="No such area")
         area_name = next(area.name for area in layout.areas if area.id == area_id)
@@ -110,8 +113,19 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
             date=state.date,
             date_text=date_label(state.date),
             readonly=state.readonly,
+            workday=workday,
             spaces=spaces,
         )
+
+    add_desk_booking_routes(
+        app,
+        layout=layout,
+        bookings=bookings,
+        clock=clock,
+        current_actor=current_actor,
+        sign_in_redirect=sign_in_redirect,
+        render=render,
+    )
 
     @app.get("/meeting-rooms", response_class=HTMLResponse)
     def meeting_rooms_page(request: Request, day: Day = None) -> Response:
@@ -127,6 +141,7 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
             date=state.date,
             date_text=date_label(state.date),
             readonly=state.readonly,
+            workday=is_work_day(state.date),
             spaces=meeting_room_views(state),
         )
 

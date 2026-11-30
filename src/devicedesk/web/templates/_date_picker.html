@@ -3,5 +3,5 @@
   <input id="date" type="date" name="date" value="{{ date.isoformat() }}" required>
   <button type="submit">Show</button>
   <strong class="date-text">{{ date_text }}</strong>
-  {% if readonly %}<span class="readonly-note">Read-only: outside the booking window</span>{% endif %}
+  {% if readonly %}<span class="readonly-note">Read-only: outside the booking window</span>{% elif not workday %}<span class="readonly-note">Not a Work Day: Fridays and Saturdays can't be booked</span>{% endif %}
 </form>

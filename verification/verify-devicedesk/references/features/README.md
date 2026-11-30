@@ -9,5 +9,6 @@ One file per feature that exists. Each lists sub-features, the user path, the `d
 | Area Floor Plan | [area-floor-plan.md](area-floor-plan.md) | `web`, `layout`, `booking` |
 | Meeting Room page | [meeting-room.md](meeting-room.md) | `web`, `layout`, `booking` |
 | State endpoint | [state-endpoint.md](state-endpoint.md) | `booking`, `web/_app.py` |
+| Desk booking | [desk-booking.md](desk-booking.md) | `booking`, `web/_desk_routes.py`, `scripts/devicedesk_ctl` |
 
-Not features yet, so no file: booking, cancelling, My bookings, Blocks and the admin view. The `ops` package is empty.
+Not features yet, so no file: Room Bookings, cancelling, My bookings, Blocks and the admin view. The `ops` package is empty.
