@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "kind": "screenshot",
+      "path": "overview-desktop.png",
+      "viewport": "desktop",
+      "note": "Office Overview"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-desktop.png",
+      "viewport": "desktop",
+      "note": "Hall page, ten desks free"
+    },
+    {
+      "kind": "screenshot",
+      "path": "meeting-room-desktop.png",
+      "viewport": "desktop",
+      "note": "Meeting Room page with slots"
+    },
+    {
+      "kind": "state",
+      "path": "state.json",
+      "viewport": null,
+      "note": "GET /api/state: every Space free, Meeting Room with 18 Slots"
+    },
+    {
+      "kind": "screenshot",
+      "path": "overview-phone.png",
+      "viewport": "phone",
+      "note": "Office Overview"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-phone.png",
+      "viewport": "phone",
+      "note": "Hall page, ten desks free"
+    },
+    {
+      "kind": "screenshot",
+      "path": "meeting-room-phone.png",
+      "viewport": "phone",
+      "note": "Meeting Room page with slots"
+    }
+  ]
+}
