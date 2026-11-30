@@ -9,7 +9,7 @@ import traceback
 from dataclasses import dataclass
 from pathlib import Path
 
-from devdriver import clock, evidence, jsonv, publish, records, sessions, tickets
+from devdriver import clock, evidence, jsonv, publish, pulls, records, sessions, tickets
 from devdriver.shell import CommandError, gh_json, git, run
 
 MAX_ATTEMPTS = 3
@@ -346,12 +346,12 @@ class Driver:
             publish.publish_evidence(self.site, evidence_dir, sha)
         number_pr = self.open_pr(ticket, attempt, branch, implement.text, kind, sha, manifest)
         self.note(label, str(attempt), "pull request", f"#{number_pr} ({kind})")
-        review = self.review(ticket, number_pr, log_dir, attempt)
+        review = self.review(ticket, number_pr, sha, log_dir, attempt)
         if review is not None:
             self.close_pr(number_pr, f"Attempt {attempt} failed review. Next attempt starts fresh.")
             return review
         if kind == "ui":
-            critique = self.critique(number_pr, sha, log_dir, label, attempt)
+            critique = self.critique(number_pr, sha, log_dir, label, str(attempt))
             if critique is not None:
                 self.close_pr(number_pr, f"Attempt {attempt} failed design critique.")
                 return critique
@@ -399,7 +399,7 @@ class Driver:
         return pr_number(url.strip().splitlines()[-1])
 
     def review(
-        self, ticket: tickets.Ticket, pr: int, log_dir: Path, attempt: int
+        self, ticket: tickets.Ticket, pr: int, sha: str, log_dir: Path, attempt: int
     ) -> Outcome | None:
         label = f"#{ticket.number}"
         result = self.session(
@@ -411,9 +411,21 @@ class Driver:
             str(attempt),
             schema=REVIEW_SCHEMA,
         )
+        return self.settle_review(sha, result)
+
+    def settle_review(self, sha: str, result: sessions.Session) -> Outcome | None:
         if not result.ok or not isinstance(result.structured, dict):
+            self.post_status(
+                sha, pulls.REVIEW_CONTEXT, "error", f"Review session ended: {result.subtype}"
+            )
             return Outcome(False, f"review session ended: {result.subtype}", result.text)
         blocking = jsonv.arr(result.structured.get("blocking"))
+        self.post_status(
+            sha,
+            pulls.REVIEW_CONTEXT,
+            "failure" if blocking else "success",
+            pulls.review_description(len(blocking)),
+        )
         if not blocking:
             return None
         lines: list[str] = []
@@ -429,7 +441,7 @@ class Driver:
         return Outcome(False, f"{len(blocking)} blocking review finding(s)", "\n".join(lines))
 
     def critique(
-        self, pr: int, sha: str, log_dir: Path, label: str, attempt: int
+        self, pr: int, sha: str, log_dir: Path, label: str, attempt: str
     ) -> Outcome | None:
         result = self.session(
             "critique",
@@ -437,12 +449,87 @@ class Driver:
             log_dir,
             "critique",
             label,
-            str(attempt),
+            attempt,
         )
         state = self.commit_status(sha, "design-critique")
         if state == "success":
             return None
         return Outcome(False, f"design critique status is {state or 'missing'}", result.text)
+
+    def post_status(self, sha: str, context: str, state: str, description: str) -> None:
+        run(
+            [
+                "gh",
+                "api",
+                f"repos/{self.slug}/statuses/{sha}",
+                "-f",
+                f"state={state}",
+                "-f",
+                f"context={context}",
+                "-f",
+                f"description={description[:140]}",
+            ],
+            self.paths.repo,
+            check=False,
+        )
+
+    def open_pulls(self) -> list[pulls.OpenPull]:
+        found = self.gh(
+            ["pr", "list", "--state", "open", "--limit", "100", "--json", pulls.LIST_FIELDS]
+        )
+        return [pulls.from_gh(item) for item in jsonv.arr(found)]
+
+    def pulls_awaiting_review(self) -> list[pulls.OpenPull]:
+        return [
+            pull
+            for pull in self.open_pulls()
+            if pulls.awaits_review(pull, self.commit_status(pull.sha, pulls.REVIEW_CONTEXT))
+        ]
+
+    def review_open_pulls(self) -> None:
+        for pull in self.pulls_awaiting_review():
+            self.check_stop()
+            try:
+                self.review_pull(pull)
+            except StopRequestedError, KeyboardInterrupt:
+                raise
+            except Exception as error:
+                self.note(f"PR #{pull.number}", pull.sha[:12], "review", f"driver error: {error}")
+                self.post_status(pull.sha, pulls.REVIEW_CONTEXT, "error", f"Driver error: {error}")
+
+    def review_pull(self, pull: pulls.OpenPull) -> None:
+        label = f"PR #{pull.number}"
+        short = pull.sha[:12]
+        log_dir = self.paths.runs / "pulls" / str(pull.number) / short
+        self.prepare_work(pull.sha, None)
+        result = self.session(
+            "review",
+            self.prompt("review_pull", pr=pull.number),
+            log_dir,
+            "review",
+            label,
+            short,
+            schema=REVIEW_SCHEMA,
+        )
+        refused = self.settle_review(pull.sha, result)
+        if refused is not None:
+            self.note(label, short, "review", refused.reason)
+            return
+        changed = git(["diff", "--name-only", "origin/main...HEAD"], self.paths.work).splitlines()
+        if evidence.classify(changed) == "ui":
+            critique = self.critique(pull.number, pull.sha, log_dir, label, short)
+            if critique is not None:
+                self.note(label, short, "critique", critique.reason)
+                return
+        self.enable_auto_merge(pull.number, pull.sha)
+        self.note(label, short, "auto-merge", "on; GitHub merges once the required checks pass")
+
+    def enable_auto_merge(self, pr: int, sha: str) -> None:
+        run(
+            ["gh", "pr", "merge", str(pr), "--auto", "--squash", "--match-head-commit", sha],
+            self.paths.repo,
+            check=False,
+        )
 
     def commit_status(self, sha: str, context: str) -> str:
         statuses = self.gh(["api", f"repos/{self.slug}/commits/{sha}/statuses"])
@@ -792,7 +879,6 @@ class Driver:
             ],
             self.paths.work,
         ).out.strip()
-        run(["gh", "pr", "merge", url, "--auto", "--squash"], self.paths.repo, check=False)
         shipped = self.paths.runs / "corrections-shipped.md"
         with shipped.open("a") as handle:
             handle.write("\n".join(rows) + "\n")
@@ -822,7 +908,6 @@ class Driver:
         )
         if found:
             url = jsonv.text(jsonv.obj(found[0]).get("url"))
-            run(["gh", "pr", "merge", url, "--auto", "--squash"], self.paths.repo, check=False)
             return f"changed: {url}"
         return clip(result.text, 300) or result.subtype
 
@@ -1043,6 +1128,8 @@ def main(argv: list[str]) -> int:
         print(f"stalled: {tickets.stalled(all_tickets) if not chosen else {}}")
         last = dt.date.fromisoformat(driver.state.last_wrapped)
         print(f"build day due: {clock.build_day_due(clock.now(), last)}")
+        waiting = [f"#{pull.number}" for pull in driver.pulls_awaiting_review()]
+        print(f"pull requests awaiting review: {', '.join(waiting) or 'none'}")
         return 0
     driver.save()
     driver.note("driver", "", "start", f"pid-owned run in {paths.work}")
@@ -1050,6 +1137,7 @@ def main(argv: list[str]) -> int:
         while True:
             driver.check_stop()
             driver.wrap_day_if_due()
+            driver.review_open_pulls()
             all_tickets = driver.fetch_tickets()
             chosen = tickets.next_ticket(all_tickets)
             if chosen is not None:

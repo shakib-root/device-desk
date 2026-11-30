@@ -23,14 +23,26 @@ Create a file named `STOP` in the repo root. The driver halts before its next st
 2. **Implement**, on a fresh branch `agent/<n>-a<attempt>`: `/mattpocock-skills:implement`. The implement role caps it at 45 minutes.
 3. Commit anything left over, run `scripts/check.py`, and check the Evidence manifest.
 4. Push, publish the Evidence, and open the pull request.
-5. **Review**: `/mattpocock-skills:code-review` on Opus. Any blocking finding fails the attempt.
+5. **Review**: `/mattpocock-skills:code-review` on Opus. The driver posts the result as the `agent-review` status on the head commit. Any blocking finding fails the attempt.
 6. **Design critique**, on UI pull requests only: `/design-critique`, which posts the `design-critique` status.
-7. `gh pr merge --auto --squash`. GitHub merges once `ci`, `evidence` and `design-critique` pass.
+7. `gh pr merge --auto --squash`. GitHub merges once `ci`, `evidence`, `design-critique` and `agent-review` pass.
 8. Wait for `deploy` and the Release Gate on the merge commit. A failed gate reopens the ticket.
 
 A failed attempt starts over from `main` in a fresh session, with the failure log. After the second failure, triage on Opus chooses `retry` (with guidance), `split` (filed as `proposal` issues) or `escalate`. After the third, the ticket gets `agent-failed` and `needs-human`, and the failure is logged for `corrections.md`.
 
 A usage limit doesn't count as a failure: the driver waits for the reset and repeats the step.
+
+## Every other pull request
+
+Every pull request merges the same way, whoever opened it: an interactive session, the end-of-day work, or you. Before each ticket, and every 10 minutes when idle, the driver reviews each open pull request whose head commit has no settled `agent-review` status:
+
+1. **Review** on Opus with `scripts/prompts/review_pull.md`, which takes the pull request description as the spec. The result becomes the `agent-review` status: `success`, `failure` (see the review comment) or `error`.
+2. **Design critique**, on UI pull requests only.
+3. `gh pr merge --auto --squash --match-head-commit <sha>`. GitHub merges once the required checks pass.
+
+A new push changes the head commit, so the driver reviews it again. To keep a pull request open, make it a draft or add the `hold` label. Pull requests from forks are never reviewed. Interactive sessions can't publish Evidence, so a pull request from one merges by itself only when it is docs-only.
+
+The driver turns on auto-merge, not a workflow. A merge started by the Actions token doesn't trigger other workflows, so `deploy` wouldn't run.
 
 ## End of a build day
 

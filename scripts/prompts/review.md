@@ -9,7 +9,8 @@ After the two-axis review, decide which findings block the merge. Block only for
 - a security problem (auth, secrets, the Smoke Principal's scope, test login reachable in production);
 - Evidence that's missing, or doesn't show what the pull request claims;
 - tests that don't test the behaviour they claim to.
-- a weakened guardrail the ticket didn't ask for: `scripts/check.py`, tool settings in `pyproject.toml`, `.semgrep/`, `.github/workflows/`, `.claude/settings.json`, or `scripts/devdriver/`.
+- a weakened guardrail the ticket didn't ask for: `scripts/check.py`, tool settings in `pyproject.toml`, `.semgrep/`, `.github/workflows/`, `.claude/settings.json`, or `scripts/devdriver/`;
+- a change to the agentic framework (the driver, its prompts or model routing, the workflows, the gates, agent settings or skills) without the matching update to `learning.md`.
 
 Everything else is non-blocking.
 

@@ -7,6 +7,7 @@ PROMPTS = Path(__file__).parents[1] / "scripts" / "prompts"
 FIELDS = {
     "implement": {"ticket", "attempt", "branch", "previous"},
     "review": {"pr", "ticket"},
+    "review_pull": {"pr"},
     "critique": {"pr", "sha"},
     "triage": {"ticket", "title", "log1", "log2"},
     "persona": {"persona", "round", "sha"},
