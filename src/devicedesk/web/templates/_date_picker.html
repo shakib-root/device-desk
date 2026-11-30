@@ -1,0 +1,7 @@
+<form class="date-picker" method="get">
+  <label for="date">Date</label>
+  <input id="date" type="date" name="date" value="{{ date.isoformat() }}" required>
+  <button type="submit">Show</button>
+  <strong class="date-text">{{ date_text }}</strong>
+  {% if readonly %}<span class="readonly-note">Read-only: outside the booking window</span>{% endif %}
+</form>

@@ -1,0 +1,11 @@
+<ul class="spaces">
+  {% for space in spaces %}
+  <li class="space space-{{ space.state }}"
+      {% if space.kind == "desk" %}data-desk-id="{{ space.id }}"{% else %}data-room-id="{{ space.id }}"{% endif %}
+      aria-label="{{ space.accessible_name }}">
+    {% if space.kind == "desk" or spaces|length > 1 %}<span class="space-label">{{ space.label }}</span>{% endif %}
+    {% if space.capacity %}<span class="space-capacity">Capacity {{ space.capacity }}</span>{% endif %}
+    <span class="space-state">{{ space.state_text }}</span>
+  </li>
+  {% endfor %}
+</ul>
