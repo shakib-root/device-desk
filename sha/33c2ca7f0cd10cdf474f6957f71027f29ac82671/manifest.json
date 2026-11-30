@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "kind": "state",
+      "path": "state.json",
+      "viewport": null,
+      "note": "ctl state: Hall, Square Room and Meeting Room all free, no Smoke-test Desk"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-desktop.png",
+      "viewport": "desktop",
+      "note": "Hall via devicedesk-ctl, desktop"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-phone.png",
+      "viewport": "phone",
+      "note": "Hall via devicedesk-ctl, phone"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-06.json",
+      "viewport": null,
+      "note": "ctl state --diff against the first state: no Space changed"
+    },
+    {
+      "kind": "state-diff",
+      "path": "state-2026-12-06-diff.json",
+      "viewport": null,
+      "note": "ctl state --diff against the first state: no Space changed"
+    }
+  ]
+}
