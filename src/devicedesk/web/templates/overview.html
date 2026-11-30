@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Office Overview</h1>
+<p class="lede">Choose where to look. Counts are Spaces free on {{ day_text }}.</p>
+<ul class="cards">
+  {% for card in cards %}
+  <li>
+    <a class="card" href="{{ card.href }}?date={{ day_iso }}">
+      <span class="card-title">{{ card.title }}</span>
+      <span class="card-count">{{ card.free }} of {{ card.total }} free</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

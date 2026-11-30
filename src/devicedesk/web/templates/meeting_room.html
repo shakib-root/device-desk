@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ room.name }}</h1>
+<p class="lede">Seats {{ capacity }}. Slots on {{ day_text }}, Asia/Dhaka time.</p>
+<div class="space room" data-room-id="{{ space.id }}" data-state="{{ space.state }}" role="group" aria-label="{{ space.accessible_name }}">
+  <span class="space-name">{{ space.label }}</span>
+  <span class="state state-{{ space.state }}">{{ space.state_word }}</span>
+</div>
+<ol class="slots" aria-label="Slots">
+  {% for slot in slots %}
+  <li class="slot" data-slot-start="{{ slot.start }}" data-state="{{ slot.state }}">
+    <span class="slot-time">{{ slot.start }}–{{ slot.end }}</span>
+    <span class="state state-{{ slot.state }}">{{ slot.state_word }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endblock %}

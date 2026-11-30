@@ -1,0 +1,31 @@
+areas:
+  - id: hall
+    name: Hall
+    desks:
+      - {id: a1-d1, label: Desk 1}
+      - {id: a1-d2, label: Desk 2}
+      - {id: a1-d3, label: Desk 3}
+      - {id: a1-d4, label: Desk 4}
+      - {id: a1-d5, label: Desk 5}
+      - {id: a1-d6, label: Desk 6}
+      - {id: a1-d7, label: Desk 7}
+      - {id: a1-d8, label: Desk 8}
+      - {id: a1-d9, label: Desk 9}
+      - {id: a1-d10, label: Desk 10}
+  - id: square-room
+    name: Square Room
+    desks:
+      - {id: a2-d1, label: Desk 1}
+      - {id: a2-d2, label: Desk 2}
+      - {id: a2-d3, label: Desk 3}
+      - {id: a2-d4, label: Desk 4}
+      - {id: a2-d5, label: Desk 5}
+      - {id: a2-d6, label: Desk 6}
+      - {id: a2-d7, label: Desk 7}
+meeting_rooms:
+  - id: mr1
+    name: Meeting Room
+    capacity: 8
+smoke_test_desk:
+  id: smoke-d1
+  label: Smoke-test Desk

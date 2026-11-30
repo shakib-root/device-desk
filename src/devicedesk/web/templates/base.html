@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · DeviceDesk</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">DeviceDesk</a>
+  {% if who %}
+  <div class="who">
+    <span class="who-name">{{ who.display_name }}</span>
+    {% if is_admin %}<span class="badge">Admin</span>{% endif %}
+    <span class="who-email">{{ who.email }}</span>
+    <form method="post" action="/logout"><button type="submit" class="link-button">Sign out</button></form>
+  </div>
+  {% endif %}
+</header>
+{% if who %}
+<nav class="site-nav" aria-label="Places">
+  <a href="/?date={{ day_iso }}"{% if page == "overview" %} aria-current="page"{% endif %}>Office</a>
+  {% for place in areas %}
+  <a href="/areas/{{ place.id }}?date={{ day_iso }}"{% if page == place.id %} aria-current="page"{% endif %}>{{ place.name }}</a>
+  {% endfor %}
+  <a href="/meeting-room?date={{ day_iso }}"{% if page == "meeting-room" %} aria-current="page"{% endif %}>{{ room.name }}</a>
+</nav>
+<form class="date-form" method="get" action="{{ request.url.path }}">
+  <label for="date">Date</label>
+  <input id="date" name="date" type="date" value="{{ day_iso }}" required>
+  <button type="submit">Show</button>
+  <span class="date-text">{{ day_text }}</span>
+</form>
+{% if readonly %}<p class="notice" role="status">This date is outside the booking window: view only.</p>{% endif %}
+{% endif %}
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

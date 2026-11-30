@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ area.name }}</h1>
+<p class="lede">{{ spaces | length }} desks on {{ day_text }}.</p>
+<ul class="spaces" aria-label="Desks in the {{ area.name }}">
+  {% for space in spaces %}
+  <li class="space" data-desk-id="{{ space.id }}" data-state="{{ space.state }}" aria-label="{{ space.accessible_name }}">
+    <span class="space-name">{{ space.label }}</span>
+    <span class="state state-{{ space.state }}">{{ space.state_word }}{% if space.initials %} · {{ space.initials }}{% endif %}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

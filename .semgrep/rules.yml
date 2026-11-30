@@ -47,3 +47,31 @@ rules:
     message: >-
       Don't build SQL with string formatting. Use bound parameters
       (text("... WHERE id = :id") with {"id": value}) or the SQLAlchemy expression API.
+
+  - id: test-login-in-deploy-config
+    languages: [generic]
+    severity: ERROR
+    paths:
+      include:
+        - "fly.toml"
+        - "Dockerfile"
+        - "deploy/**"
+        - ".github/workflows/deploy.yml"
+        - ".github/workflows/rollback.yml"
+    pattern-regex: DEVICEDESK_TEST_LOGIN
+    message: >-
+      Remove DEVICEDESK_TEST_LOGIN from this deployment config. Test login is for development
+      machines only, and the app refuses to start in production when the setting is present.
+      Production signs in through Entra, and release checks use the Smoke Principal.
+
+  - id: test-login-setting-outside-settings
+    languages: [generic]
+    severity: ERROR
+    paths:
+      include: ["src/devicedesk/**/*.py"]
+      exclude: ["**/_settings.py"]
+    pattern-regex: DEVICEDESK_TEST_LOGIN
+    message: >-
+      Don't name the test login setting here. Read it only in the settings module
+      (_settings.py), which refuses production settings that include it, and pass the
+      resulting boolean in as an argument.

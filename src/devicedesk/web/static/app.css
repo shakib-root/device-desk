@@ -1,0 +1,298 @@
+:root {
+  --paper: #faf7f0;
+  --page: #ffffff;
+  --ink: #2f2c27;
+  --muted: #5f5b53;
+  --line: #d9d2c3;
+  --accent: #1f6f5c;
+  --accent-ink: #ffffff;
+  --free: #ffffff;
+  --mine: #8fdcc0;
+  --taken: #cfcbc0;
+  --blocked: #f7c1c1;
+  --focus: #1b5fc1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1d1c1a;
+    --ink: #ece8df;
+    --muted: #b3ada0;
+    --line: #3d3a34;
+    --accent: #5fc3a6;
+    --accent-ink: #12211c;
+    --free: #262522;
+    --mine: #1f5a48;
+    --taken: #3a3833;
+    --blocked: #5a2b2b;
+    --focus: #8ab4ff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.site-header,
+.site-nav,
+.date-form,
+.notice,
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.who form {
+  margin: 0;
+}
+
+.who-email {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.badge {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 0.8125rem;
+}
+
+.link-button {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  font: inherit;
+  min-height: 44px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.site-nav a[aria-current="page"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.date-form,
+.email-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.email-form {
+  margin-top: 16px;
+}
+
+input,
+button[type="submit"] {
+  min-height: 44px;
+  font: inherit;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+}
+
+button[type="submit"]:not(.link-button) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
+.date-text {
+  color: var(--muted);
+}
+
+.notice {
+  background: var(--taken);
+  border-radius: 8px;
+  padding: 8px 16px;
+  margin-top: 8px;
+}
+
+main {
+  padding-top: 8px;
+  padding-bottom: 48px;
+}
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 16px 0 4px;
+}
+
+.lede {
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+
+ul,
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 88px;
+  justify-content: center;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: #2f2c27;
+  text-decoration: none;
+}
+
+.card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.spaces {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.space,
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--free);
+}
+
+.slots {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.slot {
+  min-height: 48px;
+}
+
+.room {
+  margin-top: 8px;
+}
+
+.space-name {
+  font-weight: 600;
+}
+
+.state {
+  color: var(--muted);
+}
+
+[data-state="mine"] {
+  background: var(--mine);
+}
+
+[data-state="taken"] {
+  background: var(--taken);
+}
+
+[data-state="blocked"] {
+  background: repeating-linear-gradient(45deg, var(--blocked), var(--blocked) 6px, transparent 6px, transparent 12px);
+}
+
+[data-state="partly_booked"] {
+  border-style: dashed;
+}
+
+@media (max-width: 520px) {
+  .spaces {
+    grid-template-columns: 1fr;
+  }
+
+  .space {
+    min-height: 64px;
+  }
+
+  .who-email {
+    display: none;
+  }
+}

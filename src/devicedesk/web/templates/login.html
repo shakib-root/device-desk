@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Sign in</h1>
+{% if test_login %}
+<p class="lede">Development test login. Pick who to sign in as.</p>
+<ul class="cards">
+  <li><a class="card" href="/test-login?as=member&amp;next={{ next_path | urlencode }}"><span class="card-title">Member</span></a></li>
+  <li><a class="card" href="/test-login?as=admin&amp;next={{ next_path | urlencode }}"><span class="card-title">Admin</span></a></li>
+</ul>
+<form class="email-form" method="get" action="/test-login">
+  <input type="hidden" name="next" value="{{ next_path }}">
+  <label for="as">Or sign in as an email address</label>
+  <input id="as" name="as" type="email" placeholder="name@example.test" required>
+  <button type="submit">Sign in</button>
+</form>
+{% else %}
+<p class="lede">Sign in with your company Microsoft account. That isn't set up here yet.</p>
+{% endif %}
+{% endblock %}
