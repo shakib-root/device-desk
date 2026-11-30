@@ -77,3 +77,14 @@ Add a row each time you act at a gate.
 | 2026-11-30 11:59 | #17 | 3 | review | ok | claude-opus-5-5 | 335,326 | 2.23 | 2.6 |
 | 2026-11-30 11:59 | #17 | 3 | failed | 1 blocking review finding(s) | script |  |  |  |
 | 2026-11-30 11:59 | #17 | 3 | agent-failed | labelled agent-failed and needs-human | script |  |  |  |
+| 2026-11-30 11:59 | PR #29 | 37c1b5a0f1ba | review | success | claude-opus-5-5 | 0 | 0.00 | 0.1 |
+| 2026-11-30 11:59 | PR #29 | 37c1b5a0f1ba | review | review session ended: success | script |  |  |  |
+| 2026-11-30 14:50 | PR #31 | e9a2ba69c959 | review | ok | claude-opus-5-5 | 910,043 | 1.55 | 2.6 |
+| 2026-11-30 14:50 | PR #31 | e9a2ba69c959 | auto-merge | on; GitHub merges once the required checks pass | script |  |  |  |
+| 2026-11-30 14:53 | PR #29 | 37c1b5a0f1ba | review | ok | claude-opus-5-5 | 285,026 | 1.33 | 2.1 |
+| 2026-11-30 14:53 | PR #29 | 37c1b5a0f1ba | review | 1 blocking review finding(s) | script |  |  |  |
+| 2026-11-30 14:53 | driver |  | start | pid-owned run in /home/shakib/device-desk/.worktrees/driver | script |  |  |  |
+| 2026-12-01 01:57 | day | 2026-11-30 | end of build day | start | script |  |  |  |
+| 2026-12-01 01:58 | driver |  | crash | gh pr list --state merged --search merged:2026-11-30 --limit 100 --json number,title,headRefOid exited 1: error connecting to api.github.com check your internet connection or https://githubstatus.com | script |  |  |  |
+| 2026-12-01 01:59 | driver |  | start | pid-owned run in /home/shakib/device-desk/.worktrees/driver | script |  |  |  |
+| 2026-12-01 01:59 | day | 2026-11-30 | end of build day | start | script |  |  |  |
