@@ -104,3 +104,19 @@ Add a row each time you act at a gate.
 | 2026-12-01 02:20 | #17 | 1 | merged | #34 f6e74febee82 | script |  |  |  |
 | 2026-12-01 02:20 | #17 | 1 | deploy | skipped | script |  |  |  |
 | 2026-12-01 02:20 | #17 | 1 | done | merged #34; deploy skipped | script |  |  |  |
+| 2026-12-01 02:22 | PR #35 | 594f85c9a514 | review | ok | claude-opus-5-5 | 410,502 | 1.11 | 2.0 |
+| 2026-12-01 02:22 | PR #35 | 594f85c9a514 | review | 1 blocking review finding(s) | script |  |  |  |
+| 2026-12-01 02:22 | #3 | 1 | start | 02: Deploy the skeleton to Fly | script |  |  |  |
+| 2026-12-01 02:37 | #3 | 1 | implement | ok | claude-sonnet-5-5 | 4,305,989 | 1.27 | 14.9 |
+| 2026-12-01 02:38 | #3 | 1 | local checks | pass | script |  |  |  |
+| 2026-12-01 02:38 | #3 | 1 | pull request | #36 (code) | script |  |  |  |
+| 2026-12-01 02:42 | #3 | 1 | review | ok | claude-opus-5-5 | 217,146 | 1.83 | 3.2 |
+| 2026-12-01 02:42 | #3 | 1 | failed | 3 blocking review finding(s) | script |  |  |  |
+| 2026-12-01 02:42 | #3 | 2 | start | 02: Deploy the skeleton to Fly | script |  |  |  |
+| 2026-12-01 02:46 | #3 | 2 | implement | ok | claude-sonnet-5-5 | 3,264,282 | 1.01 | 4.3 |
+| 2026-12-01 02:48 | #3 | 2 | local checks | pass | script |  |  |  |
+| 2026-12-01 02:49 | #3 | 2 | pull request | #37 (code) | script |  |  |  |
+| 2026-12-01 02:52 | #3 | 2 | review | ok | claude-opus-5-5 | 439,449 | 1.76 | 3.0 |
+| 2026-12-01 02:52 | #3 | 2 | failed | 4 blocking review finding(s) | script |  |  |  |
+| 2026-12-01 02:52 | #3 | 2 | triage | ok | claude-opus-5-5 | 310,702 | 0.58 | 0.8 |
+| 2026-12-01 02:52 | #3 | 2 | triage | escalate | script |  |  |  |
