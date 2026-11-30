@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · DeviceDesk</title>
+  <link rel="stylesheet" href="/static/devicedesk.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">DeviceDesk</a>
+    <nav aria-label="Places">
+      <a href="/">Office Overview</a>
+      {% for area in areas %}
+      <a href="/areas/{{ area.id }}">{{ area.name }}</a>
+      {% endfor %}
+      <a href="/meeting-rooms">{{ meeting_rooms_name }}</a>
+    </nav>
+    {% if actor %}
+    <form class="who" method="post" action="/logout">
+      <span>{{ actor.name }} ({{ actor.email }})</span>
+      <button type="submit">Sign out</button>
+    </form>
+    {% endif %}
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

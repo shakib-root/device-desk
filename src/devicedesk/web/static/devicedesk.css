@@ -1,0 +1,210 @@
+:root {
+  --page: #fbf8f1;
+  --ink: #26221c;
+  --muted: #6b645a;
+  --card: #ffffff;
+  --line: #d9d1c1;
+  --accent: #1f5f8b;
+  --free: #2f7d4a;
+  --mine: #2f7d4a;
+  --taken: #5d5d5d;
+  --blocked: #b3302a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #1b1a17;
+    --ink: #ece7dc;
+    --muted: #a39b8d;
+    --card: #26241f;
+    --line: #3c3930;
+    --accent: #7fb6dd;
+    --free: #6cc58a;
+    --mine: #6cc58a;
+    --taken: #b4b4b4;
+    --blocked: #f08a84;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  padding: 0.75rem 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.site-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.who {
+  margin-left: auto;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem 16px 3rem;
+}
+
+button,
+input {
+  font: inherit;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.date-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+
+.readonly-note {
+  color: var(--blocked);
+}
+
+.cards,
+.spaces,
+.slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.card a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.25rem;
+  min-height: 6rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.card-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.card-free {
+  color: var(--free);
+}
+
+.spaces {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.space {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 56px;
+  padding: 0.75rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left-width: 6px;
+  border-radius: 8px;
+}
+
+.space-free {
+  border-left-color: var(--free);
+}
+
+.space-mine {
+  border-left-color: var(--mine);
+}
+
+.space-taken {
+  border-left-color: var(--taken);
+}
+
+.space-blocked {
+  border-left-color: var(--blocked);
+}
+
+.space-label {
+  font-weight: 600;
+}
+
+.space-state,
+.space-capacity {
+  color: var(--muted);
+}
+
+.timeline {
+  margin-top: 2rem;
+}
+
+.slots {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.slot {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.login-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% include "_date_picker.html" %}
+{% include "_spaces.html" %}
+{% for space in spaces %}
+<section class="timeline" aria-labelledby="timeline-{{ space.id }}">
+  <h2 id="timeline-{{ space.id }}">{{ space.label }} timeline</h2>
+  <ol class="slots">
+    {% for slot in space.slots %}
+    <li class="slot"><span class="slot-times">{{ slot.times }}</span> <span class="slot-state">{{ slot.state_text }}</span></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endfor %}
+{% endblock %}

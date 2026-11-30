@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Office Overview</h1>
+{% include "_date_picker.html" %}
+<ul class="cards">
+  {% for card in cards %}
+  <li class="card">
+    <a href="{{ card.address }}">
+      <span class="card-name">{{ card.name }}</span>
+      <span class="card-free">{{ card.free_text }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
