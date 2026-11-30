@@ -1,0 +1,11 @@
+$ parse runs/pulls/29/37c1b5a0f1ba/review.json (the 11:59 review that hit the limit), with this commit
+result text: You've hit your 5-hour limit · resets 1:50pm (Asia/Dhaka)
+ok: False
+limited_until: 2026-12-01 13:50:00+06:00
+
+$ uv run pytest tests/test_sessions.py -v
+============================== 12 passed in 0.10s ==============================
+
+$ uv run python scripts/check.py
+145 passed in 1.38s
+All checks passed.
