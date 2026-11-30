@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "kind": "screenshot",
+      "path": "office-overview-desktop.png",
+      "viewport": "desktop",
+      "note": "/ at desktop"
+    },
+    {
+      "kind": "screenshot",
+      "path": "office-overview-phone.png",
+      "viewport": "phone",
+      "note": "/ at phone"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-01.json",
+      "viewport": null,
+      "note": "State for 2026-12-01"
+    },
+    {
+      "kind": "log",
+      "path": "server-log.txt",
+      "viewport": null,
+      "note": "JSON app log, one object per line with request_id and git_sha"
+    },
+    {
+      "kind": "state",
+      "path": "readyz-local.json",
+      "viewport": null,
+      "note": "GET /readyz from the local app: database, migrations and auth checks. The deployed URL needs the first merge to main"
+    }
+  ]
+}
