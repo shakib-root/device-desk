@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "kind": "screenshot",
+      "path": "office-overview-desktop.png",
+      "viewport": "desktop",
+      "note": "Office Overview, member, every Space free"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-desktop.png",
+      "viewport": "desktop",
+      "note": "Hall, member, every Space free"
+    },
+    {
+      "kind": "state",
+      "path": "state.json",
+      "viewport": null,
+      "note": "State endpoint for today, every Space free, no Smoke-test Desk"
+    },
+    {
+      "kind": "screenshot",
+      "path": "office-overview-phone.png",
+      "viewport": "phone",
+      "note": "Office Overview, member, every Space free"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-phone.png",
+      "viewport": "phone",
+      "note": "Hall, member, every Space free"
+    }
+  ]
+}
