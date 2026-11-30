@@ -17,6 +17,7 @@ def test_classify() -> None:
     assert evidence.classify(["docs/process/evidence.md", ".claude/skills/x/SKILL.md"]) == "docs"
     assert evidence.classify([".claude/skills/verify-devicedesk/references/a.html"]) == "docs"
     assert evidence.classify(["verification/verify-devicedesk/references/a.html"]) == "docs"
+    assert evidence.classify(["verification/verify-devicedesk/references/x.json"]) == "docs"
     assert evidence.classify([]) == "code"
 
 
