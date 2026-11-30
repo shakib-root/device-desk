@@ -126,7 +126,7 @@ Contract, covered by CLI tests:
 
 ### Feature map
 
-Generate it with `/create-verification-skill`, under `.claude/skills/verify-devicedesk/`:
+Generate it with `/create-verification-skill`, under `verification/verify-devicedesk/`, which `.claude/skills/verify-devicedesk` links to (agents can't write under `.claude/`):
 
 - `SKILL.md`: how to verify; points to the CLI and the map.
 - `references/features/README.md`: an index linking one file per feature.

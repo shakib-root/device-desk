@@ -143,7 +143,7 @@ Measure these trends:
 - **Read the refused commands.** Headless sessions cannot ask for permission. Each refusal costs turns. Allow safe read-only tools. Keep the refusal log, because it shows which tools the agents need.
 - **Test permission rules with a cheap headless session.** Replay the refused commands before and after the change. Compare the results.
 - **Know the CI token limits.** Events that the built-in token causes do not start other workflows.
-- **Agents cannot write the agent tool's own configuration folder.** The tool protects that folder from all tools, and allow rules do not change this. Only a mode that removes all safeguards changes it. To let agents maintain a skill, keep the skill in a normal folder. Put a link to it in the configuration folder. The settings stay protected, and review still checks each skill change. A new skill loads in the next session, not in the session that writes it.
+- **Agents cannot write the agent tool's own configuration folder.** The tool protects that folder from all tools, and allow rules do not change this. Only a mode that removes all safeguards changes it. To let agents maintain a skill, keep the skill in a normal folder. Put a link to it in the configuration folder. The settings stay protected, and review still checks each skill change. A new skill loads in the next session, not in the session that writes it. A gate that treats the configuration folder in a special way, for example as documentation, must treat the normal folder the same way.
 - **Make every pull request follow one path.** In the example project, a pull request from an interactive session waited for a manual merge. The driver had turned on auto-merge only for its own pull requests.
 
 ## 12. How to improve the framework
