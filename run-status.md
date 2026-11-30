@@ -48,3 +48,17 @@ Add a row each time you act at a gate.
 | 2026-11-30 10:42 | #2 | 3 | merged | #23 954cdb9ac999 | script |  |  |  |
 | 2026-11-30 10:42 | #2 | 3 | deploy | skipped | script |  |  |  |
 | 2026-11-30 10:42 | #2 | 3 | done | merged #23; deploy skipped | script |  |  |  |
+| 2026-11-30 10:42 | #17 | 1 | start | 01b: devicedesk-ctl and the Feature Map | script |  |  |  |
+| 2026-11-30 10:55 | #17 | 1 | implement | ok | claude-sonnet-5-5 | 12,606,660 | 2.64 | 13.2 |
+| 2026-11-30 10:56 | #17 | 1 | local checks | pass | script |  |  |  |
+| 2026-11-30 10:56 | #17 | 1 | pull request | #24 (code) | script |  |  |  |
+| 2026-11-30 11:00 | #17 | 1 | review | ok | claude-opus-5-5 | 870,807 | 1.99 | 3.5 |
+| 2026-11-30 11:00 | #17 | 1 | failed | 5 blocking review finding(s) | script |  |  |  |
+| 2026-11-30 11:00 | #17 | 2 | start | 01b: devicedesk-ctl and the Feature Map | script |  |  |  |
+| 2026-11-30 11:11 | #17 | 2 | implement | ok | claude-sonnet-5-5 | 7,194,164 | 2.17 | 11.2 |
+| 2026-11-30 11:11 | #17 | 2 | local checks | pass | script |  |  |  |
+| 2026-11-30 11:12 | #17 | 2 | pull request | #26 (code) | script |  |  |  |
+| 2026-11-30 11:15 | #17 | 2 | review | ok | claude-opus-5-5 | 786,859 | 2.28 | 3.9 |
+| 2026-11-30 11:16 | #17 | 2 | failed | 2 blocking review finding(s) | script |  |  |  |
+| 2026-11-30 11:16 | #17 | 2 | triage | ok | claude-opus-5-5 | 148,523 | 0.26 | 0.5 |
+| 2026-11-30 11:16 | #17 | 2 | triage | escalate | script |  |  |  |
