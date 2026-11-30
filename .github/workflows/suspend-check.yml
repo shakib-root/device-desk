@@ -1,0 +1,45 @@
+name: suspend-check
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  APP_URL: https://nc-devicedesk.fly.dev
+
+jobs:
+  suspend-check:
+    name: suspend-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@1.5
+      - name: Wait for the machine to suspend
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          state=unknown
+          for attempt in $(seq 1 40); do
+            state=$(flyctl machines list --app nc-devicedesk --json | python3 -c 'import json,sys; machines=json.load(sys.stdin); print(machines[0]["state"] if len(machines) == 1 else "count:%d" % len(machines))')
+            echo "attempt $attempt: machine is $state"
+            if [ "$state" = suspended ]; then break; fi
+            sleep 30
+          done
+          if [ "$state" != suspended ]; then
+            echo "::error::The machine did not suspend (last state: $state). Fall back to auto_stop_machines = \"stop\" and update ADR 0003."
+            exit 1
+          fi
+      - name: Wake it with a request
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          curl --silent --show-error --fail --max-time 30 --write-out '\nwoke in %{time_total}s\n' "$APP_URL/readyz"
+          state=$(flyctl machines list --app nc-devicedesk --json | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["state"])')
+          echo "machine is $state after the request"
+          if [ "$state" != started ]; then echo "::error::The machine did not wake."; exit 1; fi

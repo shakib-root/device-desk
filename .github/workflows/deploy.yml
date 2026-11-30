@@ -14,6 +14,9 @@ permissions:
   issues: write
   actions: write
 
+env:
+  APP_URL: https://nc-devicedesk.fly.dev
+
 jobs:
   deploy:
     name: deploy
@@ -21,36 +24,42 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - name: Check for a Fly config
-        id: fly
-        run: |
-          if [ -f fly.toml ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else
-            echo "::notice::No fly.toml yet; ticket 02 (#3) adds it. Skipping the deploy."
-            echo "present=false" >> "$GITHUB_OUTPUT"; fi
       - uses: superfly/flyctl-actions/setup-flyctl@1.5
-        if: steps.fly.outputs.present == 'true'
-      - name: Stage runtime secrets
-        if: steps.fly.outputs.present == 'true'
+      - name: Create the session secret on Fly the first time
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
-          ENTRA_CLIENT_ID: ${{ secrets.ENTRA_CLIENT_ID }}
-          ENTRA_CLIENT_SECRET: ${{ secrets.ENTRA_CLIENT_SECRET }}
-          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
-          SMOKE_TOKEN: ${{ secrets.SMOKE_TOKEN }}
-          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
         run: |
-          set -- 
-          for name in ENTRA_TENANT_ID ENTRA_CLIENT_ID ENTRA_CLIENT_SECRET ADMIN_EMAILS SMOKE_TOKEN METRICS_TOKEN; do
-            value=$(printenv "$name" || true)
-            if [ -n "$value" ]; then set -- "$@" "$name=$value"; fi
-          done
-          flyctl secrets set --stage --app nc-devicedesk "$@"
+          if ! flyctl secrets list --app nc-devicedesk --json | grep -q '"DEVICEDESK_SESSION_SECRET"'; then
+            flyctl secrets set --stage --app nc-devicedesk \
+              "DEVICEDESK_SESSION_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          fi
       - name: Deploy this SHA
-        if: steps.fly.outputs.present == 'true'
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: |
-          flyctl deploy --remote-only --app nc-devicedesk \
+          mkdir -p deploy-evidence
+          flyctl deploy --remote-only --ha=false --app nc-devicedesk \
             --image-label "${{ github.sha }}" \
-            --env GIT_SHA="${{ github.sha }}"
+            --env GIT_SHA="${{ github.sha }}" 2>&1 | tee deploy-evidence/deploy.log
+      - name: Wait for health and readiness
+        run: |
+          for path in healthz readyz; do
+            ok=false
+            for attempt in $(seq 1 12); do
+              if curl --silent --show-error --fail --max-time 10 "$APP_URL/$path" --output "deploy-evidence/$path.json"; then
+                ok=true; break
+              fi
+              sleep 5
+            done
+            echo "== GET /$path"
+            cat "deploy-evidence/$path.json" 2>/dev/null || true
+            echo
+            if [ "$ok" != true ]; then echo "::error::/$path did not turn green within 60 s"; exit 1; fi
+          done
+      - name: Keep the deploy Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-evidence-${{ github.sha }}
+          path: deploy-evidence
+          if-no-files-found: ignore

@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from devicedesk.ops import CheckResult
+
 DEVELOPMENT_SESSION_KEY = "development-only-session-key-not-a-secret"
 DEVELOPMENT_ADMIN_EMAIL = "admin@devicedesk.test"
 MINIMUM_SECRET_LENGTH = 32
@@ -52,6 +54,19 @@ class Settings:
                     f"{TEST_LOGIN_KEY} setting from the production environment."
                 )
             _require_strong_secret(self.session_secret)
+
+
+def auth_config_check(settings: Settings) -> CheckResult:
+    if settings.environment is Environment.DEVELOPMENT:
+        return CheckResult(True, "Development: the fixed session secret is allowed")
+    if settings.test_login_enabled:
+        return CheckResult(False, "Test login is on in production")
+    if (
+        len(settings.session_secret.strip()) < MINIMUM_SECRET_LENGTH
+        or settings.session_secret == DEVELOPMENT_SESSION_KEY
+    ):
+        return CheckResult(False, "The session secret is missing, short or the development key")
+    return CheckResult(True, "Session secret is set and test login is off")
 
 
 def parse_settings(environ: Mapping[str, str]) -> Settings:

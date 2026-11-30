@@ -28,5 +28,5 @@ jobs:
           SHA: ${{ inputs.sha }}
         run: |
           case "$SHA" in *[!0-9a-f]*|"") echo "::error::Not a git SHA: $SHA"; exit 1;; esac
-          flyctl deploy --app nc-devicedesk --image "registry.fly.io/nc-devicedesk:$SHA" \
+          flyctl deploy --ha=false --app nc-devicedesk --image "registry.fly.io/nc-devicedesk:$SHA" \
             --env GIT_SHA="$SHA"
