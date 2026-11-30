@@ -1,0 +1,17 @@
+== origin/main
+  verification/verify-devicedesk/SKILL.md: docs
+  verification/verify-devicedesk/references/a.html: ui
+  verification/verify-devicedesk/references/x.json: code
+  src/devicedesk/web/templates/plan.html: ui
+== HEAD
+  verification/verify-devicedesk/SKILL.md: docs
+  verification/verify-devicedesk/references/a.html: docs
+  verification/verify-devicedesk/references/x.json: docs
+  src/devicedesk/web/templates/plan.html: ui
+
+$ uv run pytest tests/test_evidence.py -v
+============================== 6 passed in 0.35s ===============================
+
+Republished for 37c1b5a0f1bada0938599561573747ebe3782871: the classifier is unchanged since edaaaf3. This commit adds learning.md text, a test for the .json case, and an implement prompt wording fix.
+$ uv run pytest tests/test_evidence.py -q
+......                                                                   [100%]
