@@ -7,11 +7,17 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from devdriver import clock, jsonv
 
-LIMIT_PATTERN = re.compile(r"usage limit|rate limit|limit reached|out of (extra )?usage", re.I)
+LIMIT_PATTERN = re.compile(
+    r"usage limit|rate limit|limit reached|out of (extra )?usage"
+    r"|hit your [\w -]*limit|\d+-hour limit|weekly limit",
+    re.I,
+)
 RESET_EPOCH = re.compile(r"\|(\d{10})\b")
+RESET_CLOCK = re.compile(r"resets\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b(?:\s*\(([\w/+-]+)\))?", re.I)
 DEFAULT_LIMIT_WAIT = dt.timedelta(minutes=30)
 
 
@@ -67,9 +73,32 @@ def limit_reset(message: str, moment: dt.datetime) -> dt.datetime | None:
     if not LIMIT_PATTERN.search(message):
         return None
     found = RESET_EPOCH.search(message)
-    if found is None:
-        return moment + DEFAULT_LIMIT_WAIT
-    return dt.datetime.fromtimestamp(int(found.group(1)), tz=clock.DHAKA)
+    if found is not None:
+        return dt.datetime.fromtimestamp(int(found.group(1)), tz=clock.DHAKA)
+    stated = RESET_CLOCK.search(message)
+    if stated is not None:
+        return next_clock_time(stated, moment)
+    return moment + DEFAULT_LIMIT_WAIT
+
+
+def next_clock_time(stated: re.Match[str], moment: dt.datetime) -> dt.datetime:
+    hour = int(stated.group(1)) % 12 + (12 if stated.group(3).lower() == "pm" else 0)
+    minute = int(stated.group(2) or 0)
+    zone = reset_zone(stated.group(4))
+    local = moment.astimezone(zone)
+    reset = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if reset <= local:
+        reset += dt.timedelta(days=1)
+    return reset.astimezone(clock.DHAKA)
+
+
+def reset_zone(name: str | None) -> dt.tzinfo:
+    if name is None:
+        return clock.DHAKA
+    try:
+        return ZoneInfo(name)
+    except ZoneInfoNotFoundError, ValueError:
+        return clock.DHAKA
 
 
 def command(
