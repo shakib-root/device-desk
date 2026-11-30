@@ -887,7 +887,7 @@ class Driver:
 
     def maintain_feature_map(self, day: str) -> str:
         has_skill = run(
-            ["git", "cat-file", "-e", "origin/main:.claude/skills/verify-devicedesk/SKILL.md"],
+            ["git", "cat-file", "-e", "origin/main:verification/verify-devicedesk/SKILL.md"],
             self.paths.repo,
             check=False,
         )
