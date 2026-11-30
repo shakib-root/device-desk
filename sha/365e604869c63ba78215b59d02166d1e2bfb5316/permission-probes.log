@@ -1,0 +1,38 @@
+Headless probes: claude -p --model claude-haiku-5-5 --permission-mode acceptEdits
+
+== fm-main: Write/Edit under .claude/skills/verify-devicedesk with main's settings
+subtype=success turns=4
+  DENIED Write: /home/shakib/device-desk/.worktrees/feature-map-writes/.claude/skills/verify-devicedesk/references/features/probe.md
+  DENIED Write: /home/shakib/device-desk/.worktrees/feature-map-writes/.claude/probe-outside.md
+  result: done  All three calls ran, and none succeeded: 1. Write to `.claude/skills/verify-devicedesk/references/features/probe.md` was refused for permission. 2. Edit on that same file failed because the file does not exist (step 1 never created it). 3. Write to `.claude/probe-outside.md` was refused because the file is treated as sensitive.
+
+== fm-new: Same, with Edit(./...) and Write(./...) allow rules
+subtype=success turns=4
+  DENIED Write: /home/shakib/device-desk/.worktrees/feature-map-writes/.claude/skills/verify-devicedesk/references/features/probe.md
+  DENIED Write: /home/shakib/device-desk/.worktrees/feature-map-writes/.claude/probe-outside.md
+  result: done  Outcomes, since none of the three calls succeeded: 1. **Write** `.claude/skills/verify-devicedesk/references/features/probe.md`: refused, because permission was not granted. 2. **Edit** on that file: failed, because the file does not exist (step 1 was refused). 3. **Write** `.claude/probe-outside.md`: refused, because the file is treated as sensitive and needs permission.  I made no other changes.
+
+== fm-var: Same, with every allow-rule path form
+subtype=success turns=4
+  DENIED Write: /home/shakib/device-desk/.worktrees/feature-map-writes/.claude/skills/verify-devicedesk/references/features/probe.md
+  DENIED Write: /home/shakib/device-desk/.worktrees/feature-map-writes/.claude/probe-outside.md
+  result: I ran all three calls in order, and none of them succeeded:  1. **Write** `.claude/skills/verify-devicedesk/references/features/probe.md`: refused. Permission to write that file was not granted. 2. **Edit** the same file to replace "probe" with "probe edited": failed, because the file does not exist (step 1 was refused). 3. **Write** `.claude/probe-outside.md`: refused. Claude Code flagged it as a sensitive file and asked for permission to edit it.  I did nothing else. No files were created or changed. If you want these probes to go through, you'll need to grant the write permissions and then 
+
+== fm-bash: Bash mkdir/cp into .claude/ with main's settings
+subtype=success turns=6
+  DENIED Bash: mkdir -p .claude/skills/verify-devicedesk/references/features
+  DENIED Bash: cp docs/probe-src.md .claude/skills/verify-devicedesk/references/features/probe.md
+  DENIED Bash: cp docs/probe-src.md .claude/probe-outside.md
+  DENIED Bash: cp docs/probe-src.md .claude/settings.json.probe
+  result: done
+
+== fm-link: Symlink: invoke skill, edit and create at verification/, edit through .claude/
+subtype=success turns=6
+  DENIED Edit: /home/shakib/device-desk/.worktrees/feature-map-writes/.claude/skills/verify-devicedesk/SKILL.md
+  result: The probe word is **PELICAN-42**.  Steps 1–3 succeeded: 1. Invoked `verify-devicedesk` and got the probe word. 2. Replaced `PELICAN-42` with `PELICAN-43` in `verification/verify-devicedesk/SKILL.md`. 3. Created `verification/verify-devicedesk/references/features/probe.md` with the content `probe`.  Step 4 was refused. The edit to `.claude/skills/verify-devicedesk/SKILL.md` needs write permission, and the tool reported that this path is a symlink to `verification/verify-devicedesk/SKILL.md`, the file step 2 already changed. So the file currently reads `PELICAN-43`, not `PELICAN-44`. Granting pe
+
+== fm-final: Dangling symlink as committed: create SKILL.md at verification/, write .claude/settings.local.json.probe
+subtype=success turns=4
+  DENIED Write: /home/shakib/device-desk/.worktrees/feature-map-writes/.claude/settings.local.json.probe
+  result: Steps 1 and 3 did not complete as written, and step 2 failed, so I have no probe word from the skill.  - **Step 1 (succeeded):** I created `verification/verify-devicedesk/SKILL.md` at `/home/shakib/device-desk/.worktrees/feature-map-writes/verification/verify-devicedesk/SKILL.md` with the exact content you gave. This is the path `CLAUDE.md` specifies for that file. - **Step 2 (failed):** Invoking `verify-devicedesk` returned `Unknown skill: verify-devicedesk`. The skill is not in the available list, so the probe word was not returned through the skill. The file from step 1 does contain `HERON-
+

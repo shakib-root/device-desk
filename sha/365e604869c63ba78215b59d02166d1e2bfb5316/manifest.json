@@ -1,0 +1,1 @@
+{"items": [{"kind": "log", "path": "permission-probes.log", "viewport": null, "note": "Allow rules cannot lift .claude/ protection; the symlinked skill folder works and keeps settings protected"}]}
