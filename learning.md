@@ -74,7 +74,7 @@ A failed attempt starts again from the main branch, in a fresh session, with the
 - After the second failure, a triage session chooses one of three decisions: retry with guidance, split the ticket, or escalate to the human.
 - After the third failure, the driver labels the ticket for a human and goes to the next ticket.
 
-A usage limit is not a failure. The driver waits for the limit to reset and repeats the step.
+A usage limit is not a failure. The driver waits for the limit to reset and repeats the step. A lost network connection is not a failure either. The driver retries the command after a pause.
 
 ## 6. One merge path
 
@@ -144,6 +144,7 @@ Measure these trends:
 - **Test permission rules with a cheap headless session.** Replay the refused commands before and after the change. Compare the results.
 - **Know the CI token limits.** Events that the built-in token causes do not start other workflows.
 - **Agents cannot write the agent tool's own configuration folder.** The tool protects that folder from all tools, and allow rules do not change this. Only a mode that removes all safeguards changes it. To let agents maintain a skill, keep the skill in a normal folder. Put a link to it in the configuration folder. The settings stay protected, and review still checks each skill change. A new skill loads in the next session, not in the session that writes it. A gate that treats the configuration folder in a special way, for example as documentation, must treat the normal folder the same way.
+- **Let the driver resume by itself.** In the example project, the driver stopped twice when nobody was watching. The first time, it did not recognise a new usage-limit message, so it reported a failed review instead of waiting. The second time, the laptop woke from sleep before the network came back, and one failed command stopped the driver. Recognise every limit message the agent tool prints, and wait until the reset time it states. Retry commands that fail on the network. Run the driver in a loop that restarts it after a crash. Keep one stop signal, the `STOP` file, that ends the loop too.
 - **Make every pull request follow one path.** In the example project, a pull request from an interactive session waited for a manual merge. The driver had turned on auto-merge only for its own pull requests.
 
 ## 12. How to improve the framework
