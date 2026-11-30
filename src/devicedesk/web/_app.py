@@ -11,6 +11,12 @@ from starlette.middleware.sessions import SessionMiddleware
 from devicedesk.booking import Bookings, Clock, Refusal, State, local_today
 from devicedesk.identity import Admin, Member, actor_for_test_login
 from devicedesk.layout import load_layout
+from devicedesk.ops import (
+    RequestContextMiddleware,
+    database_check,
+    migrations_check,
+    ops_router,
+)
 from devicedesk.web._session import (
     local_path_or_home,
     sign_in,
@@ -18,7 +24,7 @@ from devicedesk.web._session import (
     sign_out,
     signed_in_actor,
 )
-from devicedesk.web._settings import Environment, Settings
+from devicedesk.web._settings import Environment, Settings, auth_config_check
 from devicedesk.web._views import (
     area_views,
     date_label,
@@ -45,6 +51,17 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
         max_age=SESSION_LIFETIME_SECONDS,
         same_site="lax",
         https_only=settings.environment is Environment.PRODUCTION,
+    )
+    app.add_middleware(RequestContextMiddleware)
+    app.include_router(
+        ops_router(
+            {
+                "database": database_check(settings.database_path),
+                "migrations": migrations_check(settings.database_path),
+                "auth": lambda: auth_config_check(settings),
+            },
+            settings.git_sha,
+        )
     )
     app.mount("/static", StaticFiles(directory=PACKAGE / "static"), name="static")
 

@@ -24,3 +24,7 @@ Open http://127.0.0.1:8000, then sign in through test login as a member, an admi
 | `DEVICEDESK_HOST`, `DEVICEDESK_PORT` | Where to listen. Default `127.0.0.1:8000`. |
 
 The Layout data is `src/devicedesk/layout/layout.yaml`. A bad Layout stops startup with a message saying what to fix.
+
+## Deploy
+
+Every merge to `main` runs the `deploy` workflow: it builds the `Dockerfile` image on Fly, tags it with the git SHA, deploys it to `https://nc-devicedesk.fly.dev` and waits for `/healthz` and `/readyz`. `fly.toml` and ADR 0003 fix the size: one auto-suspending 256 MB machine in Singapore, with SQLite on a 1 GB volume at `/data`. `devicedesk` applies Alembic migrations on every start. The only Actions secret the deploy needs is `FLY_API_TOKEN`; the session secret is created on Fly the first time. Run the `suspend-check` workflow by hand to confirm the machine suspends and wakes.

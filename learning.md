@@ -119,6 +119,8 @@ Everything else runs without the human. If you must open a pull request to see i
 - **Gates run from the main branch.** A check script comes from the main branch, not from the pull request. A pull request cannot weaken the check that judges it.
 - **Guardrail changes get attention.** The review blocks a change that weakens a guardrail without a reason.
 - **Release gate and rollback.** A bad deploy rolls back without a human. It also reopens the ticket.
+- **Cost guard.** The hosting config pins one small machine, one region and suspend-on-idle. A check in the build checks fails the pull request if the config, or any deploy or rollback workflow, would allow a second machine, a bigger size, another region or another idle setting. No agent can raise the bill by accident.
+- **Deploy waits for readiness.** After a deploy, the workflow polls the health and readiness endpoints for 60 seconds and fails if they do not turn green. A manual workflow confirms that the machine suspends when idle and wakes on the next request.
 - **Stop switch.** A file in the repository root stops the driver before its next step.
 
 ## 10. Records and metrics

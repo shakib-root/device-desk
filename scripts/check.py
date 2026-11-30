@@ -23,6 +23,7 @@ CHECKS: tuple[tuple[str, list[str]], ...] = (
             ".semgrep/rules.py",
         ],
     ),
+    ("fly limits", ["uv", "run", "python", "scripts/check_fly.py"]),
     ("no comments", ["uv", "run", "python", "scripts/check_no_comments.py"]),
     ("tests", ["uv", "run", "pytest"]),
 )
