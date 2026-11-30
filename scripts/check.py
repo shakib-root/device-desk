@@ -10,6 +10,19 @@ CHECKS: tuple[tuple[str, list[str]], ...] = (
         "semgrep",
         ["uv", "run", "semgrep", "scan", "--config", ".semgrep", "--error", "--metrics=off", "-q"],
     ),
+    (
+        "semgrep rule tests",
+        [
+            "uv",
+            "run",
+            "semgrep",
+            "--test",
+            "--metrics=off",
+            "--config",
+            ".semgrep/rules.yml",
+            ".semgrep/rules.py",
+        ],
+    ),
     ("no comments", ["uv", "run", "python", "scripts/check_no_comments.py"]),
     ("tests", ["uv", "run", "pytest"]),
 )

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Sign in</h1>
+{% if test_login_enabled %}
+<p>Test login is on. Choose who to sign in as.</p>
+<form class="login-form" method="get" action="/test-login">
+  <input type="hidden" name="next" value="{{ next_path }}">
+  <button type="submit" name="as" value="member">Sign in as a member</button>
+  <button type="submit" name="as" value="admin">Sign in as an admin</button>
+</form>
+<form class="login-form" method="get" action="/test-login">
+  <input type="hidden" name="next" value="{{ next_path }}">
+  <label for="email">Or sign in as this email</label>
+  <input id="email" type="email" name="as" required>
+  <button type="submit">Sign in</button>
+</form>
+{% else %}
+<p>Sign-in isn't available on this server yet. Ask an admin to set up company sign-in.</p>
+{% endif %}
+{% endblock %}

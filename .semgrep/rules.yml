@@ -33,6 +33,36 @@ rules:
       module (a module named _settings.py), validate it there, and pass the
       value in. Settings come only from environment variables or Fly secrets.
 
+  - id: test-login-route-only-when-enabled
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: ["src/devicedesk/**"]
+    patterns:
+      - pattern: '"/test-login"'
+      - pattern-not-inside: |
+          if $SETTINGS.test_login_enabled:
+              ...
+    message: >-
+      Don't register the test-login route unconditionally. Test login lets anyone
+      impersonate any colleague, so it must exist only in development. Move the
+      registration inside `if settings.test_login_enabled:`; the settings module
+      refuses to start production with that setting on.
+
+  - id: test-login-setting-only-from-settings
+    languages: [python]
+    severity: ERROR
+    paths:
+      include: ["src/devicedesk/**"]
+      exclude: ["**/_settings.py"]
+    pattern-either:
+      - pattern: $F(..., test_login_enabled=True, ...)
+      - pattern: $OBJ.test_login_enabled = True
+    message: >-
+      Don't switch test login on in code. Only the settings module may decide it,
+      from the explicit development setting, and it refuses production. Read
+      `settings.test_login_enabled` instead of setting it.
+
   - id: no-formatted-sql
     languages: [python]
     severity: ERROR
