@@ -18,6 +18,42 @@ def test_limit_message_without_epoch_waits_default() -> None:
     )
 
 
+def test_hour_limit_waits_until_the_stated_reset() -> None:
+    message = "You've hit your 5-hour limit · resets 1:50pm (Asia/Dhaka)"
+    assert sessions.limit_reset(message, NOW) == dt.datetime(
+        2026, 12, 1, 13, 50, tzinfo=clock.DHAKA
+    )
+
+
+def test_reset_hour_already_past_means_tomorrow() -> None:
+    message = "You've hit your 5-hour limit · resets 9am (Asia/Dhaka)"
+    assert sessions.limit_reset(message, NOW) == dt.datetime(2026, 12, 2, 9, 0, tzinfo=clock.DHAKA)
+
+
+def test_reset_in_another_zone_is_converted() -> None:
+    message = "You've hit your 5-hour limit · resets 12pm (UTC)"
+    assert sessions.limit_reset(message, NOW) == dt.datetime(2026, 12, 1, 18, 0, tzinfo=clock.DHAKA)
+
+
+def test_weekly_limit_without_a_time_waits_default() -> None:
+    assert sessions.limit_reset("You've hit your weekly limit", NOW) == NOW + dt.timedelta(
+        minutes=30
+    )
+
+
+def test_hour_limit_session_is_limited_not_failed(tmp_path: Path) -> None:
+    out = tmp_path / "review.json"
+    out.write_text(
+        '{"type":"result","subtype":"success","is_error":true,'
+        '"result":"You\'ve hit your 5-hour limit · resets 11:50pm (Asia/Dhaka)",'
+        '"terminal_reason":"api_error","session_id":"s"}'
+    )
+    session = sessions.parse(ROLE, out, tmp_path / "missing.stderr", False, 1.0)
+    assert not session.ok
+    assert session.limited_until is not None
+    assert session.limited_until.astimezone(clock.DHAKA).strftime("%H:%M") == "23:50"
+
+
 def test_other_errors_are_not_limits() -> None:
     assert sessions.limit_reset("tool failed", NOW) is None
 
