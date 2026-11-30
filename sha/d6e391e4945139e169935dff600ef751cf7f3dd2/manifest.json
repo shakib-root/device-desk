@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "kind": "screenshot",
+      "path": "floor-plan-desktop.png",
+      "viewport": "desktop",
+      "note": "/ at desktop"
+    },
+    {
+      "kind": "screenshot",
+      "path": "floor-plan-phone.png",
+      "viewport": "phone",
+      "note": "/ at phone"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-01.json",
+      "viewport": null,
+      "note": "State for 2026-12-01"
+    },
+    {
+      "kind": "log",
+      "path": "server-log.txt",
+      "viewport": null,
+      "note": "App log excerpt"
+    }
+  ]
+}
