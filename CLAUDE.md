@@ -9,6 +9,7 @@ A desk and Meeting Room booking app, built by agents run from `scripts/drive.py`
 - Evidence for every pull request: `docs/process/evidence.md`.
 - Verification and the Feature Map: `.claude/skills/verify-devicedesk/SKILL.md` (from ticket 01b on).
 - How the driver runs, and how to stop it: `docs/process/driver.md`.
+- How the agentic framework works, for learners: `learning.md`. When you change the framework (the driver, its prompts or model routing, the workflows, the gates, agent settings or skills), update `learning.md` in the same pull request. Review blocks a framework change without it.
 
 ## Agent skills
 
