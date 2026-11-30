@@ -1,0 +1,18 @@
+$ shell.run(["git", "ls-remote", "https://github.invalid/x/y.git"]) with sleep printing each wait
+  network failure; waiting 30s and retrying
+  network failure; waiting 60s and retrying
+  network failure; waiting 120s and retrying
+  network failure; waiting 240s and retrying
+  network failure; waiting 300s and retrying
+  network failure; waiting 300s and retrying
+  raised after the last retry: git ls-remote https://github.invalid/x/y.git exited 128: fatal: unable to access 'https://github.invalid/x/y.git/': Could not resolve host: github.invalid
+
+$ shell.run(["gh", "api", "repos/shakib-root/device-desk", "-q", ".full_name"]) (normal call)
+  shakib-root/device-desk
+
+$ uv run pytest tests/test_shell.py -v
+  ============================== 13 passed in 0.88s ==============================
+
+$ uv run python scripts/check.py
+158 passed in 3.34s
+All checks passed.

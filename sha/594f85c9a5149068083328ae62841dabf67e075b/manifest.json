@@ -1,0 +1,1 @@
+{"items": [{"kind": "log", "path": "network-retry.log", "viewport": null, "note": "An unreachable host is retried on the 30s-5m schedule, then raises; a normal gh call works; full check passes"}]}
