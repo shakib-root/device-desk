@@ -1,0 +1,43 @@
+Hand mutations run against tests/test_booking_desk.py and tests/test_web.py. Each was applied, the tests run, then reverted.
+
+1. local_today uses the UTC date, not Asia/Dhaka
+   red: test_the_booking_window_starts_on_the_dhaka_date_not_the_utc_date
+        test_the_booking_window_ends_on_the_dhaka_date_plus_fourteen_not_the_utc_date_plus_fourteen
+        test_the_read_model_is_read_only_before_the_dhaka_date
+        test_the_read_model_is_open_on_the_dhaka_date_plus_fourteen
+        test_the_booking_window_is_today_to_today_plus_fourteen_inclusive
+        TestDeskInvariants (stateful machine, run alone)
+
+2a. in_booking_window uses < at the start (today is refused)
+   red: test_today_is_bookable_at_every_hour[0-5, 9-0, 12-0, 17-59, 23-59]
+        test_the_window_edges_agree_between_booking_and_the_read_model[date1-True]
+        test_only_sunday_to_thursday_inside_the_window_can_be_booked[date0]
+        test_two_members_racing_for_one_desk_get_exactly_one_booking[0]
+        TestDeskInvariants
+
+2b. in_booking_window uses < at the end (day 14 is refused)
+   red: test_the_booking_window_ends_on_the_dhaka_date_plus_fourteen_not_the_utc_date_plus_fourteen
+        test_the_read_model_is_open_on_the_dhaka_date_plus_fourteen
+        test_the_window_edges_agree_between_booking_and_the_read_model[date2-True]
+        test_day_fourteen_is_inside_the_booking_window
+        test_only_sunday_to_thursday_inside_the_window_can_be_booked[date14]
+        TestDeskInvariants
+
+3. The per-Member unique index no longer covers (owner_id, local_date) alone
+   red: test_the_database_itself_allows_one_active_desk_per_member_per_date
+
+4. Every booked Desk is returned as MINE (owner_id == owner_id)
+   red: test_everyone_else_sees_the_desk_as_taken_with_the_owners_initials_and_name
+        TestDeskInvariants
+        test_web.py::test_a_booked_desk_is_taken_with_initials_and_the_full_name_for_everyone_else
+        test_web.py::test_the_state_endpoint_shows_mine_and_taken
+
+5. A taken Desk shows a name that is not its Owner's
+   red: test_everyone_else_sees_the_desk_as_taken_with_the_owners_initials_and_name
+        TestDeskInvariants
+        test_web.py::test_a_booked_desk_is_taken_with_initials_and_the_full_name_for_everyone_else
+        test_web.py::test_the_state_endpoint_shows_mine_and_taken
+
+6. Members may book the Smoke-test Desk
+   red: test_members_and_admins_can_never_book_the_smoke_test_desk
+        TestDeskInvariants
