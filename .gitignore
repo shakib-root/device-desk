@@ -10,6 +10,7 @@ __pycache__/
 *.db
 STOP
 .evidence/
+.devicedesk-ctl/
 runs/
 run-status.md
 .worktrees/

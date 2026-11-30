@@ -1,0 +1,664 @@
+import dataclasses
+import hashlib
+import json
+import struct
+import subprocess
+import sys
+from collections.abc import Generator
+from pathlib import Path
+
+import pytest
+
+from devdriver import jsonv
+from devicedesk_ctl import browser, cli, commands, server
+from devicedesk_ctl.cli import COMMANDS, WRITING_COMMANDS
+from devicedesk_ctl.contract import INVOCATION, CtlError, Result
+from devicedesk_ctl.state_diff import diff_states
+from devicedesk_ctl.workspace import Workspace, record_evidence, workspace_from_environment
+
+REPO = Path(__file__).resolve().parent.parent
+ALL_COMMANDS = [
+    "doctor",
+    "seed",
+    "reset",
+    "login",
+    "goto",
+    "state",
+    "snapshot",
+    "screenshot",
+    "wait-settle",
+    "console",
+    "network-log",
+    "server-log",
+    "cleanup",
+]
+WRITES = {
+    "seed",
+    "reset",
+    "login",
+    "goto",
+    "state",
+    "screenshot",
+    "console",
+    "network-log",
+    "server-log",
+    "cleanup",
+}
+SIGN_IN_NEXT = f"{INVOCATION} login --as member"
+
+
+def chromium_ready() -> bool:
+    try:
+        browser.chromium_version()
+    except CtlError:
+        return False
+    return True
+
+
+needs_chromium = pytest.mark.skipif(
+    not chromium_ready(), reason="Playwright's Chromium can't start here: run devicedesk-ctl doctor"
+)
+
+
+def dead_pid() -> int:
+    process = subprocess.Popen([sys.executable, "-c", "pass"])
+    process.wait()
+    return process.pid
+
+
+def result_of(capsys: pytest.CaptureFixture[str]) -> Result:
+    return jsonv.obj(jsonv.parse(capsys.readouterr().out))
+
+
+def call(
+    capsys: pytest.CaptureFixture[str], workspace: Workspace, *argv: str
+) -> tuple[int, Result]:
+    code = cli.run(list(argv), workspace)
+    return code, result_of(capsys)
+
+
+def workspace_in(tmp_path: Path) -> Workspace:
+    return Workspace(home=tmp_path / "home", evidence=tmp_path / "evidence", root=REPO)
+
+
+@pytest.fixture
+def empty(tmp_path: Path) -> Workspace:
+    return workspace_in(tmp_path)
+
+
+@pytest.fixture
+def idle(tmp_path: Path) -> Workspace:
+    workspace = workspace_in(tmp_path)
+    server.write_json(
+        workspace.server_file,
+        {"pid": dead_pid(), "port": 1, "url": "http://127.0.0.1:1", "git_sha": "unknown"},
+    )
+    return workspace
+
+
+@pytest.fixture(scope="module")
+def live_base(tmp_path_factory: pytest.TempPathFactory) -> Generator[Workspace]:
+    root = tmp_path_factory.mktemp("live")
+    workspace = workspace_in(root)
+    server.start(workspace, None)
+    yield workspace
+    server.stop(workspace)
+
+
+@pytest.fixture
+def live(live_base: Workspace, tmp_path: Path) -> Workspace:
+    live_base.session_file.unlink(missing_ok=True)
+    live_base.page_file.unlink(missing_ok=True)
+    live_base.browser_log_file.unlink(missing_ok=True)
+    return dataclasses.replace(live_base, evidence=tmp_path / "evidence")
+
+
+@pytest.fixture
+def signed_in(live: Workspace, capsys: pytest.CaptureFixture[str]) -> Workspace:
+    code, _ = call(capsys, live, "login", "--as", "member")
+    assert code == 0
+    return live
+
+
+def manifest_items(workspace: Workspace) -> list[dict[str, jsonv.JSON]]:
+    raw = jsonv.parse(workspace.manifest_file.read_text(encoding="utf-8"))
+    return [jsonv.obj(item) for item in jsonv.arr(jsonv.obj(raw).get("items"))]
+
+
+def png_width(path: Path) -> int:
+    header = path.read_bytes()[:24]
+    assert header[:8] == b"\x89PNG\r\n\x1a\n"
+    return struct.unpack(">I", header[16:20])[0]
+
+
+def fingerprint(workspace: Workspace) -> dict[str, tuple[str, int, int]]:
+    found: dict[str, tuple[str, int, int]] = {}
+    for base in (workspace.home, workspace.evidence):
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*")):
+            if path.is_file() and path.name != "server.log":
+                stat = path.stat()
+                digest = (
+                    hashlib.sha256(path.read_bytes()).hexdigest() if stat.st_size < 10**7 else ""
+                )
+                found[str(path)] = (digest, stat.st_ino, stat.st_mtime_ns)
+    return found
+
+
+def test_the_command_list_matches_the_ticket() -> None:
+    assert [command.name for command in COMMANDS] == ALL_COMMANDS
+    assert set(WRITING_COMMANDS) == WRITES
+
+
+def test_top_level_help_lists_every_command(
+    capsys: pytest.CaptureFixture[str], empty: Workspace
+) -> None:
+    assert cli.run(["--help"], empty) == 0
+    out = capsys.readouterr().out
+    assert all(name in out for name in ALL_COMMANDS)
+
+
+@pytest.mark.parametrize("name", ALL_COMMANDS)
+def test_every_subcommand_has_help(
+    name: str, capsys: pytest.CaptureFixture[str], empty: Workspace
+) -> None:
+    assert cli.run([name, "--help"], empty) == 0
+    out = capsys.readouterr().out
+    assert f"{INVOCATION} {name}" in out
+    assert "--human" in out
+    assert ("--dry-run" in out) is (name in WRITES)
+
+
+def test_output_is_json_by_default_and_text_with_human(
+    capsys: pytest.CaptureFixture[str], idle: Workspace
+) -> None:
+    code, as_json = call(capsys, idle, "server-log")
+    assert code == 1
+    assert as_json["ok"] is False
+    assert cli.run(["server-log", "--human"], idle) == 1
+    text = capsys.readouterr().out
+    assert text.startswith("Error: ")
+    assert f"Next: {as_json['next']}" in text
+    with pytest.raises(ValueError, match=r"Expecting|Extra data"):
+        jsonv.parse(text)
+
+
+def test_human_output_shows_what_a_command_found(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    assert cli.run(["state", "--dry-run", "--human"], signed_in) == 0
+    text = capsys.readouterr().out
+    assert text.startswith("State for ")
+    assert "spaces:" in text
+
+
+ERROR_CASES = [
+    pytest.param(["doctor", "--bogus"], "idle", id="an unknown option"),
+    pytest.param([], "idle", id="no command at all"),
+    pytest.param(["fly"], "idle", id="an unknown command"),
+    pytest.param(["goto", "floor-plan", "--date", "tomorrow"], "idle", id="a date that isn't one"),
+    pytest.param(["goto", "lobby"], "idle", id="a page that doesn't exist"),
+    pytest.param(["seed", "--scenario", "nope"], "idle", id="an unknown scenario"),
+    pytest.param(["seed"], "idle", id="a seed without a scenario"),
+    pytest.param(["screenshot", "a.png"], "idle", id="a screenshot without a viewport"),
+    pytest.param(["login", "--as", "member"], "empty", id="a login before any app is running"),
+    pytest.param(["goto", "floor-plan"], "empty", id="a goto before any app is running"),
+    pytest.param(["state"], "empty", id="a state request before any app is running"),
+    pytest.param(["server-log"], "empty", id="a server log before the app ever started"),
+    pytest.param(["login", "--as", "member"], "idle", id="a login when the app is down"),
+    pytest.param(["state"], "idle", id="a state request when the app is down"),
+    pytest.param(
+        ["goto", "floor-plan", "--area", "hall"], "idle", id="a goto when the app is down"
+    ),
+    pytest.param(
+        ["screenshot", "a.png", "--viewport", "phone"], "idle", id="a screenshot with no page open"
+    ),
+    pytest.param(["snapshot"], "idle", id="a snapshot with no page open"),
+    pytest.param(["wait-settle"], "idle", id="a wait-settle with no page open"),
+    pytest.param(
+        ["screenshot", "../a.png", "--viewport", "phone"], "idle", id="a path that escapes"
+    ),
+    pytest.param(
+        ["screenshot", "a.jpg", "--viewport", "phone"], "idle", id="a screenshot that isn't a png"
+    ),
+    pytest.param(["state", "--diff", "missing.json"], "idle", id="a missing diff file"),
+]
+
+
+@pytest.mark.parametrize(("argv", "which"), ERROR_CASES)
+def test_every_error_names_the_next_command(
+    argv: list[str],
+    which: str,
+    request: pytest.FixtureRequest,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    workspace: Workspace = request.getfixturevalue(which)
+    if argv[:1] == ["screenshot"] and "--viewport" in argv:
+        workspace.home.mkdir(parents=True, exist_ok=True)
+    code, result = call(capsys, workspace, *argv)
+    assert code != 0
+    assert result["ok"] is False
+    assert jsonv.text(result["error"])
+    assert jsonv.text(result["next"]).startswith((INVOCATION, "uv ", "sudo "))
+
+
+def test_an_unexpected_failure_still_names_the_next_command(
+    capsys: pytest.CaptureFixture[str], empty: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def explode(*_: object) -> Result:
+        raise RuntimeError("boom")
+
+    broken = dataclasses.replace(COMMANDS[0], run=explode)
+    monkeypatch.setattr(cli, "COMMANDS", (broken, *COMMANDS[1:]))
+    code, result = call(capsys, empty, "doctor")
+    assert code == 1
+    assert "boom" in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} doctor"
+
+
+def test_a_missing_diff_file_says_to_capture_a_state(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    code, result = call(capsys, signed_in, "state", "--diff", "missing.json")
+    assert code == 1
+    assert "missing.json" in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} state"
+
+
+def test_an_unparseable_diff_file_says_to_capture_a_state(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace, tmp_path: Path
+) -> None:
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json", encoding="utf-8")
+    code, result = call(capsys, signed_in, "state", "--diff", str(broken))
+    assert code == 1
+    assert result["next"] == f"{INVOCATION} state"
+
+
+def test_a_diff_file_that_is_not_a_state_says_to_capture_one(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace, tmp_path: Path
+) -> None:
+    other = tmp_path / "other.json"
+    other.write_text('{"hello": 1}', encoding="utf-8")
+    code, result = call(capsys, signed_in, "state", "--diff", str(other))
+    assert code == 1
+    assert result["next"] == f"{INVOCATION} state"
+
+
+def test_a_state_request_before_signing_in_says_to_log_in(
+    capsys: pytest.CaptureFixture[str], live: Workspace
+) -> None:
+    code, result = call(capsys, live, "state")
+    assert code == 1
+    assert "aren't signed in" in jsonv.text(result["error"])
+    assert result["next"] == SIGN_IN_NEXT
+
+
+def test_login_refuses_an_identity_test_login_does_not_know(
+    capsys: pytest.CaptureFixture[str], live: Workspace
+) -> None:
+    code, result = call(capsys, live, "login", "--as", "nobody at all")
+    assert code == 1
+    assert result["next"] == SIGN_IN_NEXT
+
+
+def test_dry_run_changes_nothing(live: Workspace, capsys: pytest.CaptureFixture[str]) -> None:
+    call(capsys, live, "login", "--as", "member")
+    live.page_file.write_text('{"url": "http://127.0.0.1:1/"}', encoding="utf-8")
+    live.evidence.mkdir(parents=True, exist_ok=True)
+    before = fingerprint(live)
+    pid_before = live.server_file.read_text(encoding="utf-8")
+    attempts = {
+        "seed": ["seed", "--scenario", "empty"],
+        "reset": ["reset"],
+        "login": ["login", "--as", "admin"],
+        "goto": ["goto", "floor-plan"],
+        "state": ["state"],
+        "screenshot": ["screenshot", "x.png", "--viewport", "phone", "--trace"],
+        "console": ["console", "--save"],
+        "network-log": ["network-log", "--save"],
+        "server-log": ["server-log", "--save"],
+        "cleanup": ["cleanup"],
+    }
+    assert set(attempts) == WRITES
+    for name, argv in attempts.items():
+        code, result = call(capsys, live, *argv, "--dry-run")
+        assert code == 0, name
+        assert result["ok"] is True, name
+        assert result["dry_run"] is True, name
+    assert fingerprint(live) == before
+    assert live.server_file.read_text(encoding="utf-8") == pid_before
+    assert server.running_git_sha(live_url(live))
+
+
+def live_url(workspace: Workspace) -> str:
+    info = server.read_server(workspace)
+    assert info is not None
+    return info.url
+
+
+def test_a_real_reset_replaces_the_app_and_the_database(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    workspace = workspace_in(tmp_path)
+    try:
+        code, first = call(capsys, workspace, "reset")
+        assert code == 0
+        database = workspace.database
+        assert database.exists()
+        before = (workspace.server_file.read_text(encoding="utf-8"), database.stat().st_ino)
+        code, second = call(capsys, workspace, "reset")
+        assert code == 0
+        after = (workspace.server_file.read_text(encoding="utf-8"), database.stat().st_ino)
+        assert first["pid"] != second["pid"]
+        assert before[0] != after[0]
+        assert before[1] != after[1]
+    finally:
+        server.stop(workspace)
+
+
+def test_seed_loads_a_scenario_on_a_fresh_app(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    workspace = workspace_in(tmp_path)
+    try:
+        code, seeded = call(capsys, workspace, "seed", "--scenario", "empty")
+        assert code == 0
+        assert seeded["scenario"] == "empty"
+        call(capsys, workspace, "login", "--as", "member")
+        code, state = call(capsys, workspace, "state")
+        assert code == 0
+        spaces = jsonv.arr(jsonv.obj(state["state"])["spaces"])
+        assert {jsonv.text(jsonv.obj(space)["state"]) for space in spaces} == {"free"}
+    finally:
+        server.stop(workspace)
+
+
+def test_cleanup_stops_the_app_and_keeps_the_evidence(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    workspace = workspace_in(tmp_path)
+    call(capsys, workspace, "reset")
+    info = server.read_server(workspace)
+    assert info is not None
+    call(capsys, workspace, "login", "--as", "member")
+    call(capsys, workspace, "state")
+    kept = fingerprint(dataclasses.replace(workspace, home=tmp_path / "nowhere"))
+    code, result = call(capsys, workspace, "cleanup")
+    assert code == 0
+    assert result["ok"] is True
+    assert not workspace.home.exists()
+    assert not server.alive(info.pid)
+    assert fingerprint(dataclasses.replace(workspace, home=tmp_path / "nowhere")) == kept
+    assert kept
+
+
+def test_doctor_reports_the_running_apps_git_sha(
+    capsys: pytest.CaptureFixture[str], live: Workspace
+) -> None:
+    _, result = call(capsys, live, "doctor")
+    status, body = server.get(f"{live_url(live)}/api/version")
+    served = jsonv.text(jsonv.obj(jsonv.parse(body))["git_sha"])
+    checks = {jsonv.text(jsonv.obj(c)["name"]): jsonv.obj(c) for c in jsonv.arr(result["checks"])}
+    assert status == 200
+    assert served != "unknown"
+    assert result["git_sha"] == served
+    assert checks["app"]["ok"] is True
+    assert set(checks) == {"chromium", "app"}
+
+
+def test_doctor_without_an_app_says_to_start_one(
+    capsys: pytest.CaptureFixture[str], empty: Workspace
+) -> None:
+    code, result = call(capsys, empty, "doctor")
+    assert code == 1
+    assert result["git_sha"] is None
+    assert result["next"] == f"{INVOCATION} reset"
+
+
+def test_doctor_without_chromium_libraries_names_them_and_the_apt_command(
+    capsys: pytest.CaptureFixture[str], live: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cannot_launch() -> str:
+        raise browser.launch_failure(
+            "browserType.launch: Target page, context or browser has been closed\n"
+            "/home/u/chrome: error while loading shared libraries: libnspr4.so: cannot open"
+        )
+
+    monkeypatch.setattr(commands, "chromium_version", cannot_launch)
+    code, result = call(capsys, live, "doctor")
+    checks = {jsonv.text(jsonv.obj(c)["name"]): jsonv.obj(c) for c in jsonv.arr(result["checks"])}
+    assert code == 1
+    assert checks["app"]["ok"] is True
+    assert checks["chromium"]["ok"] is False
+    assert "libnspr4.so" in jsonv.text(checks["chromium"]["detail"])
+    assert jsonv.text(result["next"]).startswith("sudo apt-get install -y ")
+    assert result["next"] == browser.INSTALL_LIBRARIES
+
+
+def test_doctor_checks_the_app_before_the_browser(
+    capsys: pytest.CaptureFixture[str], empty: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cannot_launch() -> str:
+        raise CtlError("Playwright's Chromium isn't installed.", browser.INSTALL_BROWSER)
+
+    monkeypatch.setattr(commands, "chromium_version", cannot_launch)
+    code, result = call(capsys, empty, "doctor")
+    names = [jsonv.text(jsonv.obj(c)["name"]) for c in jsonv.arr(result["checks"])]
+    assert code == 1
+    assert names == ["app", "chromium"]
+    assert result["next"] == f"{INVOCATION} reset"
+
+
+def test_doctor_names_missing_system_libraries_and_the_apt_command() -> None:
+    error = browser.launch_failure(
+        "browserType.launch: Target page, context or browser has been closed\n"
+        "/home/u/chrome: error while loading shared libraries: libnspr4.so: cannot open"
+    )
+    assert "libnspr4.so" in error.message
+    assert error.next_command.startswith("sudo apt-get install -y ")
+    assert "libnss3" in error.next_command
+
+
+def test_doctor_names_the_install_command_when_chromium_is_missing() -> None:
+    error = browser.launch_failure("Executable doesn't exist at /x/chrome\nrun playwright install")
+    assert error.next_command == "uv run playwright install chromium"
+
+
+def test_state_is_the_json_of_every_space_and_lands_in_the_manifest(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    code, result = call(capsys, signed_in, "state", "--date", "2026-12-01", "--note", "all free")
+    assert code == 0
+    payload = jsonv.obj(result["state"])
+    assert payload["date"] == "2026-12-01"
+    assert len(jsonv.arr(payload["spaces"])) == 18
+    assert result["path"] == "state-2026-12-01.json"
+    saved = jsonv.parse((signed_in.evidence / "state-2026-12-01.json").read_text(encoding="utf-8"))
+    assert saved == payload
+    assert manifest_items(signed_in) == [
+        {"kind": "state", "path": "state-2026-12-01.json", "viewport": None, "note": "all free"}
+    ]
+
+
+def test_state_diff_records_what_changed(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace, tmp_path: Path
+) -> None:
+    call(capsys, signed_in, "state", "--date", "2026-12-01")
+    original = signed_in.evidence / "state-2026-12-01.json"
+    earlier = jsonv.obj(jsonv.parse(original.read_text(encoding="utf-8")))
+    first = jsonv.obj(jsonv.arr(earlier["spaces"])[0])
+    first["state"] = "taken"
+    earlier_file = tmp_path / "earlier.json"
+    earlier_file.write_text(json.dumps(earlier), encoding="utf-8")
+    code, result = call(
+        capsys, signed_in, "state", "--date", "2026-12-01", "--diff", str(earlier_file)
+    )
+    assert code == 0
+    changed = jsonv.arr(jsonv.obj(result["diff"])["changed"])
+    assert [jsonv.obj(entry)["id"] for entry in changed] == [first["id"]]
+    kinds = {jsonv.text(item["kind"]) for item in manifest_items(signed_in)}
+    assert kinds == {"state", "state-diff"}
+    assert result["diff_path"] == "state-diff-2026-12-01.json"
+
+
+def test_two_states_of_one_date_do_not_overwrite_each_other(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    call(capsys, signed_in, "state", "--date", "2026-12-01")
+    _, second = call(capsys, signed_in, "state", "--date", "2026-12-01")
+    assert second["path"] == "state-2026-12-01-2.json"
+    assert len(manifest_items(signed_in)) == 2
+
+
+def test_server_log_returns_the_tail_and_can_be_saved_as_evidence(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    call(capsys, signed_in, "state")
+    code, result = call(capsys, signed_in, "server-log", "--tail", "2", "--save")
+    assert code == 0
+    assert len(jsonv.arr(result["lines"])) <= 2
+    assert [item["kind"] for item in manifest_items(signed_in)] == ["state", "log"]
+    assert (signed_in.evidence / jsonv.text(result["path"])).is_file()
+
+
+def test_empty_browser_logs_can_be_read_and_saved(
+    capsys: pytest.CaptureFixture[str], live: Workspace
+) -> None:
+    for name in ("console", "network-log"):
+        code, result = call(capsys, live, name, "--save")
+        assert code == 0
+        assert result["entries"] == []
+    assert [item["kind"] for item in manifest_items(live)] == ["log", "log"]
+
+
+def test_the_manifest_replaces_an_entry_for_the_same_file(empty: Workspace) -> None:
+    record_evidence(empty, "screenshot", "a.png", "desktop", "first")
+    record_evidence(empty, "screenshot", "a.png", "desktop", "second")
+    record_evidence(empty, "trace", "t.zip", None, "trace")
+    assert manifest_items(empty) == [
+        {"kind": "screenshot", "path": "a.png", "viewport": "desktop", "note": "second"},
+        {"kind": "trace", "path": "t.zip", "viewport": None, "note": "trace"},
+    ]
+
+
+def test_the_default_workspace_is_inside_the_repository() -> None:
+    workspace = workspace_from_environment({})
+    assert workspace.evidence == REPO / ".evidence"
+    assert workspace.home == REPO / ".devicedesk-ctl"
+    overridden = workspace_from_environment(
+        {"DEVICEDESK_CTL_HOME": "/h", "DEVICEDESK_CTL_EVIDENCE": "/e"}
+    )
+    assert (overridden.home, overridden.evidence) == (Path("/h"), Path("/e"))
+
+
+def test_diff_states_reports_changed_added_and_removed_spaces() -> None:
+    before: jsonv.JSON = {
+        "date": "2026-12-01",
+        "spaces": [{"id": "a", "state": "free"}, {"id": "b", "state": "free"}],
+    }
+    after: jsonv.JSON = {
+        "date": "2026-12-02",
+        "spaces": [{"id": "a", "state": "mine"}, {"id": "c", "state": "free"}],
+    }
+    diff = diff_states(before, after)
+    assert diff["changed"] == [
+        {"id": "a", "before": {"id": "a", "state": "free"}, "after": {"id": "a", "state": "mine"}}
+    ]
+    assert diff["added"] == [{"id": "c", "state": "free"}]
+    assert diff["removed"] == [{"id": "b", "state": "free"}]
+    assert (diff["before_date"], diff["after_date"]) == ("2026-12-01", "2026-12-02")
+
+
+@needs_chromium
+def test_goto_the_floor_plan_opens_the_page_and_remembers_it(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    code, result = call(
+        capsys, signed_in, "goto", "floor-plan", "--area", "hall", "--date", "2026-12-01"
+    )
+    assert code == 0
+    assert str(result["url"]).endswith("/areas/hall?date=2026-12-01")
+    assert result["status"] == 200
+    assert "Hall" in jsonv.text(result["title"])
+
+
+@needs_chromium
+def test_goto_before_signing_in_says_to_log_in(
+    capsys: pytest.CaptureFixture[str], live: Workspace
+) -> None:
+    code, result = call(capsys, live, "goto", "floor-plan")
+    assert code == 1
+    assert result["next"] == SIGN_IN_NEXT
+
+
+@needs_chromium
+def test_goto_a_page_that_does_not_exist_yet_says_so(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    code, result = call(capsys, signed_in, "goto", "my-bookings")
+    assert code == 1
+    assert "404" in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} goto floor-plan"
+
+
+@needs_chromium
+def test_screenshots_at_both_viewports_land_in_evidence_and_the_manifest(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    call(capsys, signed_in, "goto", "floor-plan", "--area", "hall")
+    for viewport in ("desktop", "phone"):
+        code, _ = call(
+            capsys, signed_in, "screenshot", f"hall-{viewport}.png", "--viewport", viewport
+        )
+        assert code == 0
+    assert png_width(signed_in.evidence / "hall-desktop.png") == 1280
+    assert png_width(signed_in.evidence / "hall-phone.png") == 390
+    assert [
+        (item["kind"], item["path"], item["viewport"]) for item in manifest_items(signed_in)
+    ] == [
+        ("screenshot", "hall-desktop.png", "desktop"),
+        ("screenshot", "hall-phone.png", "phone"),
+    ]
+
+
+@needs_chromium
+def test_a_screenshot_can_carry_a_trace(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    call(capsys, signed_in, "goto", "floor-plan")
+    code, result = call(
+        capsys, signed_in, "screenshot", "home.png", "--viewport", "desktop", "--trace"
+    )
+    assert code == 0
+    assert (signed_in.evidence / jsonv.text(result["trace"])).stat().st_size > 0
+    kinds = {jsonv.text(item["kind"]) for item in manifest_items(signed_in)}
+    assert kinds == {"screenshot", "trace"}
+
+
+@needs_chromium
+def test_snapshot_reads_what_a_person_would_see(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    call(capsys, signed_in, "goto", "floor-plan", "--area", "hall")
+    code, result = call(capsys, signed_in, "snapshot")
+    assert code == 0
+    assert "Hall, Desk 3, free" in jsonv.text(result["snapshot"])
+
+
+@needs_chromium
+def test_wait_settle_console_and_network_log_after_browsing(
+    capsys: pytest.CaptureFixture[str], signed_in: Workspace
+) -> None:
+    call(capsys, signed_in, "goto", "floor-plan")
+    code, settled = call(capsys, signed_in, "wait-settle")
+    assert code == 0
+    assert settled["settled"] is True
+    code, network = call(capsys, signed_in, "network-log")
+    assert code == 0
+    urls = [jsonv.text(jsonv.obj(entry)["url"]) for entry in jsonv.arr(network["entries"])]
+    assert any(url.endswith("/static/devicedesk.css") for url in urls)
+    code, console = call(capsys, signed_in, "console")
+    assert code == 0
+    assert console["entries"] == []

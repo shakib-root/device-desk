@@ -137,6 +137,10 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
             return JSONResponse({"detail": "Sign in first"}, status_code=401)
         return JSONResponse(state_for(actor, day).to_json())
 
+    @app.get("/api/version")
+    def version_endpoint() -> Response:
+        return JSONResponse({"git_sha": settings.git_sha})
+
     @app.get("/login", response_class=HTMLResponse)
     def login_page(
         request: Request, next_path: Annotated[str, Query(alias="next")] = "/"

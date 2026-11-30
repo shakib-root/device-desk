@@ -303,3 +303,20 @@ def test_state_endpoint_defaults_to_today(member: TestClient) -> None:
 def test_state_endpoint_never_lists_the_smoke_test_desk(member: TestClient) -> None:
     ids = [space["id"] for space in member.get("/api/state").json()["spaces"]]
     assert "smoke-d1" not in ids
+
+
+def test_version_endpoint_reports_the_git_sha_from_the_environment(tmp_path: Path) -> None:
+    settings = development_settings(tmp_path, GIT_SHA="abc1234")
+    client = TestClient(create_app(settings, fixed(NOW)), follow_redirects=False)
+    assert client.get("/api/version").json() == {"git_sha": "abc1234"}
+
+
+def test_version_endpoint_says_unknown_without_a_git_sha(client: TestClient) -> None:
+    assert client.get("/api/version").json() == {"git_sha": "unknown"}
+
+
+def test_version_endpoint_needs_no_sign_in_in_production(tmp_path: Path) -> None:
+    client = TestClient(
+        create_app(production_settings(tmp_path), fixed(NOW)), follow_redirects=False
+    )
+    assert client.get("/api/version").status_code == 200
