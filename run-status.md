@@ -62,3 +62,18 @@ Add a row each time you act at a gate.
 | 2026-11-30 11:16 | #17 | 2 | failed | 2 blocking review finding(s) | script |  |  |  |
 | 2026-11-30 11:16 | #17 | 2 | triage | ok | claude-opus-5-5 | 148,523 | 0.26 | 0.5 |
 | 2026-11-30 11:16 | #17 | 2 | triage | escalate | script |  |  |  |
+| 2026-11-30 11:16 | driver |  | stop | STOP file found; halted before the next step | script |  |  |  |
+| 2026-11-30 11:17 | driver |  | start | pid-owned run in /home/shakib/device-desk/.worktrees/driver | script |  |  |  |
+| 2026-11-30 11:39 | PR #28 | 365e604869c6 | review | ok | claude-opus-5-5 | 891,292 | 1.45 | 2.5 |
+| 2026-11-30 11:39 | PR #28 | 365e604869c6 | auto-merge | on; GitHub merges once the required checks pass | script |  |  |  |
+| 2026-11-30 11:40 | driver |  | stop | STOP file found; halted before the next step | script |  |  |  |
+| 2026-11-30 11:41 | driver |  | start | pid-owned run in /home/shakib/device-desk/.worktrees/driver | script |  |  |  |
+| 2026-11-30 11:53 | PR #29 | edaaaf39e3ea | review | ok | claude-opus-5-5 | 720,583 | 1.32 | 2.3 |
+| 2026-11-30 11:53 | PR #29 | edaaaf39e3ea | review | 1 blocking review finding(s) | script |  |  |  |
+| 2026-11-30 11:53 | #17 | 3 | start | 01b: devicedesk-ctl and the Feature Map | script |  |  |  |
+| 2026-11-30 11:55 | #17 | 3 | implement | ok | claude-sonnet-5-5 | 2,088,630 | 0.54 | 2.4 |
+| 2026-11-30 11:56 | #17 | 3 | local checks | pass | script |  |  |  |
+| 2026-11-30 11:56 | #17 | 3 | pull request | #30 (code) | script |  |  |  |
+| 2026-11-30 11:59 | #17 | 3 | review | ok | claude-opus-5-5 | 335,326 | 2.23 | 2.6 |
+| 2026-11-30 11:59 | #17 | 3 | failed | 1 blocking review finding(s) | script |  |  |  |
+| 2026-11-30 11:59 | #17 | 3 | agent-failed | labelled agent-failed and needs-human | script |  |  |  |
