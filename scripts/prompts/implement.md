@@ -10,7 +10,7 @@ These rules override the skill where they differ:
 - Work red-green at the seams the spec names.
 - Before you finish, run `uv run python scripts/check.py` until it passes. CI runs the same command.
 - Capture Evidence into `.evidence/` with `.evidence/manifest.json`, as `docs/process/evidence.md` describes. UI changes need desktop and phone screenshots.
-- If your change affects a feature, update its Feature Map file under `.claude/skills/verify-devicedesk/references/features/`, once that folder exists.
+- If your change affects a feature, update its Feature Map file under `verification/verify-devicedesk/references/features/`, once that folder exists. `.claude/skills/verify-devicedesk` is a symlink to `verification/verify-devicedesk`; writes through the `.claude/` path are refused, so write at the `verification/` path.
 - No comments and no suppressions. If a guardrail blocks you, fix the cause.
 - If a permission refuses a command, don't work around it. Do the job another way, or say in your final message what you needed.
 
