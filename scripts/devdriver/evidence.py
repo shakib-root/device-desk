@@ -7,13 +7,14 @@ type Kind = Literal["ui", "code", "docs"]
 UI_SUFFIXES = (".html", ".jinja", ".j2", ".css", ".svg", ".js", "layout.yaml")
 UI_PARTS = ("/templates/", "/static/")
 UI_PREFIXES = ("layout/",)
-DOCS_PREFIXES = ("docs/", ".claude/", "gallery/", "feedback/")
+NEVER_UI_PREFIXES = ("docs/", ".claude/", "verification/")
+DOCS_PREFIXES = (*NEVER_UI_PREFIXES, "gallery/", "feedback/")
 DOCS_SUFFIXES = (".md",)
 ITEM_KINDS = frozenset({"screenshot", "state", "state-diff", "trace", "log"})
 
 
 def is_ui(path: str) -> bool:
-    if path.startswith((".claude/", "docs/")):
+    if path.startswith(NEVER_UI_PREFIXES):
         return False
     return (
         path.startswith(UI_PREFIXES)

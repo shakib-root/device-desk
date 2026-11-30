@@ -1,6 +1,6 @@
 # Evidence
 
-Every pull request carries Evidence that the change works, captured from the running app. The `evidence` check fails a pull request without it. Docs-only changes are exempt: every changed file is Markdown, or sits under `docs/`, `.claude/`, `gallery/` or `feedback/`.
+Every pull request carries Evidence that the change works, captured from the running app. The `evidence` check fails a pull request without it. Docs-only changes are exempt: every changed file is Markdown, or sits under `docs/`, `.claude/`, `verification/`, `gallery/` or `feedback/`.
 
 ## Capture
 
