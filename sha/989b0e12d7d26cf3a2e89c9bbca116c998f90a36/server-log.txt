@@ -1,0 +1,20 @@
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:40075 (Press CTRL+C to quit)
+INFO:     127.0.0.1:37550 - "GET /api/version HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37562 - "GET /api/version HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37568 - "GET /test-login?as=member HTTP/1.1" 303 See Other
+INFO:     127.0.0.1:37576 - "GET /?date=2026-12-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37576 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37588 - "GET /?date=2026-12-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37588 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53818 - "GET /?date=2026-12-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53818 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53834 - "GET /areas/hall?date=2026-12-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53834 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53840 - "GET /areas/hall?date=2026-12-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53840 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53848 - "GET /areas/hall?date=2026-12-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53848 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53864 - "GET /api/state?date=2026-12-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53880 - "GET /api/state?date=2026-12-02 HTTP/1.1" 200 OK
