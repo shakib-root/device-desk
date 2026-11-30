@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "kind": "state",
+      "path": "state-2026-12-02.json",
+      "viewport": null,
+      "note": "Hall Wednesday, a1-d3 free"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-before-desktop.png",
+      "viewport": "desktop",
+      "note": "/areas/hall at desktop"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-before-phone.png",
+      "viewport": "phone",
+      "note": "/areas/hall at phone"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-after-desktop.png",
+      "viewport": "desktop",
+      "note": "/areas/hall at desktop"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-after-phone.png",
+      "viewport": "phone",
+      "note": "/areas/hall at phone"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-02-2.json",
+      "viewport": null,
+      "note": "a1-d3 free to mine"
+    },
+    {
+      "kind": "state-diff",
+      "path": "state-diff-2026-12-02.json",
+      "viewport": null,
+      "note": "a1-d3 free to mine"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-taken-other-member-phone.png",
+      "viewport": "phone",
+      "note": "/areas/hall at phone"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-taken-other-member-desktop.png",
+      "viewport": "desktop",
+      "note": "/areas/hall at desktop"
+    }
+  ]
+}
