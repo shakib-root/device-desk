@@ -1,0 +1,27 @@
+{
+  "before_date": "2026-12-02",
+  "after_date": "2026-12-02",
+  "changed": [
+    {
+      "id": "a1-d3",
+      "before": {
+        "id": "a1-d3",
+        "kind": "desk",
+        "area": "hall",
+        "label": "Desk 3",
+        "state": "free",
+        "owner": null
+      },
+      "after": {
+        "id": "a1-d3",
+        "kind": "desk",
+        "area": "hall",
+        "label": "Desk 3",
+        "state": "mine",
+        "owner": null
+      }
+    }
+  ],
+  "added": [],
+  "removed": []
+}

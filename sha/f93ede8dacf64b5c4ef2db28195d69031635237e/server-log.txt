@@ -1,0 +1,20 @@
+INFO:     127.0.0.1:58494 - "GET /desks/a1-d3/book?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58500 - "GET /desks/a1-d3/book?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58500 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58500 - "POST /desks/a1-d3/book HTTP/1.1" 303 See Other
+INFO:     127.0.0.1:58500 - "GET /areas/hall?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58516 - "GET /areas/hall?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58516 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58532 - "GET /areas/hall?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58532 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58542 - "GET /api/state?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45880 - "GET /test-login?as=sara.jahan%40example.com HTTP/1.1" 303 See Other
+INFO:     127.0.0.1:45888 - "GET /areas/hall?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45888 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45890 - "GET /areas/hall?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45890 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45902 - "GET /areas/hall?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45902 - "GET /static/devicedesk.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45918 - "GET /api/state?date=2026-12-02 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45922 - "GET /desks/a1-d3/book?date=2026-12-02 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:45922 - "GET /static/devicedesk.css HTTP/1.1" 200 OK

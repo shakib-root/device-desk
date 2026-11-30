@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "kind": "state",
+      "path": "state-2026-12-02.json",
+      "viewport": null,
+      "note": "Hall before booking: every Desk free"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-before-desktop.png",
+      "viewport": "desktop",
+      "note": "Hall 2026-12-02 before booking, as Rahim"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-before-phone.png",
+      "viewport": "phone",
+      "note": "Hall 2026-12-02 before booking, as Rahim"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-after-desktop.png",
+      "viewport": "desktop",
+      "note": "Hall 2026-12-02 after Rahim booked Desk 3: mine"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-after-phone.png",
+      "viewport": "phone",
+      "note": "Hall 2026-12-02 after Rahim booked Desk 3: mine"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-02-2.json",
+      "viewport": null,
+      "note": "a1-d3 free to mine"
+    },
+    {
+      "kind": "state-diff",
+      "path": "state-diff-2026-12-02.json",
+      "viewport": null,
+      "note": "a1-d3 free to mine"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-taken-desktop.png",
+      "viewport": "desktop",
+      "note": "Hall 2026-12-02 as Sara: a1-d3 taken by RA"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-taken-phone.png",
+      "viewport": "phone",
+      "note": "Hall 2026-12-02 as Sara: a1-d3 taken by RA"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-02-3.json",
+      "viewport": null,
+      "note": "As Sara: a1-d3 taken with owner initials and name"
+    },
+    {
+      "kind": "log",
+      "path": "server-log.txt",
+      "viewport": null,
+      "note": "App log excerpt"
+    }
+  ]
+}
