@@ -19,6 +19,8 @@ DATABASE_KEY = "DEVICEDESK_DATABASE"
 LAYOUT_KEY = "DEVICEDESK_LAYOUT"
 HOST_KEY = "DEVICEDESK_HOST"
 PORT_KEY = "DEVICEDESK_PORT"
+GIT_SHA_KEY = "DEVICEDESK_GIT_SHA"
+UNKNOWN_SHA = "unknown"
 
 
 class SettingsError(ValueError):
@@ -40,6 +42,7 @@ class Settings:
     layout_path: Path | None
     host: str
     port: int
+    git_sha: str = UNKNOWN_SHA
 
     def __post_init__(self) -> None:
         if self.environment is Environment.PRODUCTION:
@@ -62,6 +65,7 @@ def parse_settings(environ: Mapping[str, str]) -> Settings:
         layout_path=Path(environ[LAYOUT_KEY]) if LAYOUT_KEY in environ else None,
         host=environ.get(HOST_KEY, DEFAULT_HOST),
         port=_port(environ),
+        git_sha=environ.get(GIT_SHA_KEY, UNKNOWN_SHA).strip() or UNKNOWN_SHA,
     )
 
 
