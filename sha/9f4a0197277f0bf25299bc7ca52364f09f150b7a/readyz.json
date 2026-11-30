@@ -1,0 +1,24 @@
+{
+  "healthz": {
+    "status": "ok",
+    "git_sha": "f6e74febee82c30f6e4777eeada1c974d5c3b7fe"
+  },
+  "readyz": {
+    "status": "ok",
+    "git_sha": "f6e74febee82c30f6e4777eeada1c974d5c3b7fe",
+    "checks": {
+      "database": {
+        "ok": true,
+        "detail": "Opened /home/shakib/device-desk/.worktrees/driver/.devicedesk-ctl/devicedesk.sqlite3"
+      },
+      "migrations": {
+        "ok": true,
+        "detail": "At 0001"
+      },
+      "auth": {
+        "ok": true,
+        "detail": "Development: the fixed session secret is allowed"
+      }
+    }
+  }
+}

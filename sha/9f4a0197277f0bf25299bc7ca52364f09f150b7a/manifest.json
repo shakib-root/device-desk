@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "kind": "screenshot",
+      "path": "office-overview-desktop.png",
+      "viewport": "desktop",
+      "note": "/ at desktop"
+    },
+    {
+      "kind": "screenshot",
+      "path": "office-overview-phone.png",
+      "viewport": "phone",
+      "note": "/ at phone"
+    },
+    {
+      "kind": "log",
+      "path": "server-log.txt",
+      "viewport": null,
+      "note": "App log excerpt"
+    },
+    {
+      "kind": "state",
+      "path": "readyz.json",
+      "viewport": null,
+      "note": "Local app: /healthz and /readyz JSON with database, migrations and auth checks ok"
+    }
+  ]
+}
