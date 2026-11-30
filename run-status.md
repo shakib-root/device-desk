@@ -88,3 +88,19 @@ Add a row each time you act at a gate.
 | 2026-12-01 01:58 | driver |  | crash | gh pr list --state merged --search merged:2026-11-30 --limit 100 --json number,title,headRefOid exited 1: error connecting to api.github.com check your internet connection or https://githubstatus.com | script |  |  |  |
 | 2026-12-01 01:59 | driver |  | start | pid-owned run in /home/shakib/device-desk/.worktrees/driver | script |  |  |  |
 | 2026-12-01 01:59 | day | 2026-11-30 | end of build day | start | script |  |  |  |
+| 2026-12-01 01:59 | day | 2026-11-30 | end of build day | done | script |  |  |  |
+| 2026-12-01 02:02 | PR #32 | 05dd860621cf | review | ok | claude-opus-5-5 | 640,839 | 1.98 | 2.6 |
+| 2026-12-01 02:02 | PR #32 | 05dd860621cf | auto-merge | on; GitHub merges once the required checks pass | script |  |  |  |
+| 2026-12-01 02:04 | PR #29 | 37c1b5a0f1ba | review | ok | claude-opus-5-5 | 534,217 | 1.14 | 1.9 |
+| 2026-12-01 02:04 | PR #29 | 37c1b5a0f1ba | auto-merge | on; GitHub merges once the required checks pass | script |  |  |  |
+| 2026-12-01 02:05 | driver |  | stop | STOP file found; halted before the next step | script |  |  |  |
+| 2026-12-01 02:06 | #17 |  | reset | counter reset after #29 merged; attempt 3 was one flaky test from passing; attempts 1-3 in runs/17/before-reset/, guidance starts from agent/17-a3 | script |  |  |  |
+| 2026-12-01 02:06 | driver |  | start | pid-owned run in /home/shakib/device-desk/.worktrees/driver | script |  |  |  |
+| 2026-12-01 02:06 | #17 | 1 | start | 01b: devicedesk-ctl and the Feature Map | script |  |  |  |
+| 2026-12-01 02:16 | #17 | 1 | implement | ok | claude-sonnet-5-5 | 681,253 | 0.27 | 9.8 |
+| 2026-12-01 02:16 | #17 | 1 | local checks | pass | script |  |  |  |
+| 2026-12-01 02:16 | #17 | 1 | pull request | #34 (code) | script |  |  |  |
+| 2026-12-01 02:20 | #17 | 1 | review | ok | claude-opus-5-5 | 640,784 | 2.20 | 3.7 |
+| 2026-12-01 02:20 | #17 | 1 | merged | #34 f6e74febee82 | script |  |  |  |
+| 2026-12-01 02:20 | #17 | 1 | deploy | skipped | script |  |  |  |
+| 2026-12-01 02:20 | #17 | 1 | done | merged #34; deploy skipped | script |  |  |  |
