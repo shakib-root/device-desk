@@ -2,6 +2,8 @@ import datetime as dt
 from dataclasses import dataclass
 from enum import StrEnum
 
+from devicedesk.booking._records import DeskBooking
+
 
 class SpaceState(StrEnum):
     FREE = "free"
@@ -13,11 +15,26 @@ class SpaceState(StrEnum):
 
 class Reason(StrEnum):
     SMOKE_PRINCIPAL_OUT_OF_SCOPE = "smoke_principal_out_of_scope"
+    UNKNOWN_SPACE = "unknown_space"
+    OUTSIDE_WINDOW = "outside_window"
+    NOT_WORK_DAY = "not_work_day"
+    DESK_TAKEN = "desk_taken"
+    ALREADY_BOOKED_THAT_DAY = "already_booked_that_day"
 
 
 @dataclass(frozen=True, slots=True)
 class Refusal:
     reason: Reason
+    existing: DeskBooking | None = None
+
+
+def initials_of(name: str) -> str:
+    words = name.split()
+    if not words:
+        return "?"
+    if len(words) == 1:
+        return words[0][:2].upper()
+    return (words[0][0] + words[-1][0]).upper()
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,5 +1,14 @@
-from devicedesk.booking._bookings import Bookings
-from devicedesk.booking._clock import DHAKA, Clock, local_today, system_clock
+from devicedesk.booking._bookings import Bookings, is_work_day
+from devicedesk.booking._clock import (
+    BOOKING_WINDOW_DAYS,
+    DHAKA,
+    Clock,
+    booking_window,
+    in_booking_window,
+    local_today,
+    system_clock,
+)
+from devicedesk.booking._records import SMOKE_PRINCIPAL_ID, BookingStatus, DeskBooking
 from devicedesk.booking._state import (
     DeskState,
     Owner,
@@ -9,12 +18,17 @@ from devicedesk.booking._state import (
     SlotState,
     SpaceState,
     State,
+    initials_of,
 )
 
 __all__ = [
+    "BOOKING_WINDOW_DAYS",
     "DHAKA",
+    "SMOKE_PRINCIPAL_ID",
+    "BookingStatus",
     "Bookings",
     "Clock",
+    "DeskBooking",
     "DeskState",
     "Owner",
     "Reason",
@@ -23,6 +37,10 @@ __all__ = [
     "SlotState",
     "SpaceState",
     "State",
+    "booking_window",
+    "in_booking_window",
+    "initials_of",
+    "is_work_day",
     "local_today",
     "system_clock",
 ]

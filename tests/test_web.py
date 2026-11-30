@@ -320,3 +320,180 @@ def test_version_endpoint_needs_no_sign_in_in_production(tmp_path: Path) -> None
         create_app(production_settings(tmp_path), fixed(NOW)), follow_redirects=False
     )
     assert client.get("/api/version").status_code == 200
+
+
+MONDAY = "2026-11-30"
+FRIDAY = "2026-12-04"
+DAY_FIFTEEN = "2026-12-14"
+CONFIRM_BUTTON = "Confirm booking"
+
+
+class RefusalCollector(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.reasons: list[str] = []
+        self.links: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        found = dict(attrs)
+        reason = found.get("data-refusal")
+        if reason is not None:
+            self.reasons.append(reason)
+        href = found.get("href")
+        if tag == "a" and href is not None and "data-refusal-link" in found:
+            self.links.append(href)
+
+
+def refusal_in(page: str) -> RefusalCollector:
+    collector = RefusalCollector()
+    collector.feed(page)
+    return collector
+
+
+def two_people(tmp_path: Path) -> tuple[TestClient, TestClient]:
+    app = create_app(development_settings(tmp_path), fixed(NOW))
+    first = TestClient(app, follow_redirects=False)
+    second = TestClient(app, follow_redirects=False)
+    first.get("/test-login", params={"as": "rahim.khan@example.com"})
+    second.get("/test-login", params={"as": "sara.jahan@example.com"})
+    return first, second
+
+
+def desk_entry(page: str, desk_id: str) -> dict[str, str | None]:
+    return next(space for space in spaces_in(page) if space["data-desk-id"] == desk_id)
+
+
+def test_a_free_desk_in_the_booking_window_offers_to_be_booked(member: TestClient) -> None:
+    page = member.get("/areas/hall", params={"date": MONDAY}).text
+    assert f"/desks/a1-d3/book?date={MONDAY}" in page
+
+
+def test_dates_where_booking_is_impossible_offer_no_book_control(member: TestClient) -> None:
+    friday = member.get("/areas/hall", params={"date": FRIDAY}).text
+    far = member.get("/areas/hall", params={"date": DAY_FIFTEEN}).text
+    assert "/book" not in friday
+    assert "/book" not in far
+    assert "Not a Work Day" in friday
+
+
+def test_the_meeting_room_offers_no_desk_booking(member: TestClient) -> None:
+    assert "/book" not in member.get("/meeting-rooms", params={"date": MONDAY}).text
+
+
+def test_the_confirmation_page_names_the_desk_and_the_date(member: TestClient) -> None:
+    response = member.get(f"/desks/a1-d3/book?date={MONDAY}")
+    assert response.status_code == 200
+    assert "Hall, Desk 3" in response.text
+    assert "Mon 30 Nov" in response.text
+    assert CONFIRM_BUTTON in response.text
+
+
+def test_looking_at_the_confirmation_page_books_nothing(member: TestClient) -> None:
+    member.get(f"/desks/a1-d3/book?date={MONDAY}")
+    page = member.get("/areas/hall", params={"date": MONDAY}).text
+    assert desk_entry(page, "a1-d3")["aria-label"] == "Hall, Desk 3, free"
+
+
+def test_confirming_books_the_desk_and_returns_to_the_area_page(member: TestClient) -> None:
+    response = member.post("/desks/a1-d3/book", data={"date": MONDAY})
+    assert response.status_code == 303
+    assert response.headers["location"] == f"/areas/hall?date={MONDAY}"
+    page = member.get(response.headers["location"]).text
+    assert desk_entry(page, "a1-d3")["aria-label"] == "Hall, Desk 3, mine"
+    assert "space-mine" in page
+
+
+def test_a_booked_desk_is_taken_with_initials_and_the_full_name_for_everyone_else(
+    tmp_path: Path,
+) -> None:
+    rahim, sara = two_people(tmp_path)
+    rahim.post("/desks/a1-d3/book", data={"date": MONDAY})
+    page = sara.get("/areas/hall", params={"date": MONDAY}).text
+    entry = desk_entry(page, "a1-d3")
+    assert entry["aria-label"] == "Hall, Desk 3, taken by rahim.khan"
+    assert "space-taken" in page
+    assert ">RA<" in page
+    assert 'data-name="rahim.khan"' in page
+    assert f"/desks/a1-d3/book?date={MONDAY}" not in page
+
+
+def test_the_state_endpoint_shows_mine_and_taken(tmp_path: Path) -> None:
+    rahim, sara = two_people(tmp_path)
+    rahim.post("/desks/a1-d3/book", data={"date": MONDAY})
+    mine = next(
+        space
+        for space in rahim.get("/api/state", params={"date": MONDAY}).json()["spaces"]
+        if space["id"] == "a1-d3"
+    )
+    taken = next(
+        space
+        for space in sara.get("/api/state", params={"date": MONDAY}).json()["spaces"]
+        if space["id"] == "a1-d3"
+    )
+    assert mine["state"] == "mine"
+    assert taken["state"] == "taken"
+    assert taken["owner"] == {"initials": "RA", "name": "rahim.khan"}
+
+
+def test_a_desk_taken_a_moment_before_confirming_is_refused_clearly(tmp_path: Path) -> None:
+    rahim, sara = two_people(tmp_path)
+    assert sara.get(f"/desks/a1-d3/book?date={MONDAY}").status_code == 200
+    rahim.post("/desks/a1-d3/book", data={"date": MONDAY})
+    response = sara.post("/desks/a1-d3/book", data={"date": MONDAY})
+    assert response.status_code == 409
+    assert refusal_in(response.text).reasons == ["desk_taken"]
+    assert "another free Desk" in response.text
+
+
+def test_a_second_desk_on_the_same_day_links_to_the_existing_booking(member: TestClient) -> None:
+    member.post("/desks/a1-d3/book", data={"date": MONDAY})
+    response = member.post("/desks/a1-d4/book", data={"date": MONDAY})
+    assert response.status_code == 409
+    found = refusal_in(response.text)
+    assert found.reasons == ["already_booked_that_day"]
+    assert found.links == [f"/areas/hall?date={MONDAY}"]
+    assert "Hall, Desk 3" in response.text
+
+
+def test_the_confirmation_page_refuses_what_would_be_refused(member: TestClient) -> None:
+    friday = member.get(f"/desks/a1-d3/book?date={FRIDAY}")
+    assert friday.status_code == 422
+    assert refusal_in(friday.text).reasons == ["not_work_day"]
+    assert CONFIRM_BUTTON not in friday.text
+    far = member.get(f"/desks/a1-d3/book?date={DAY_FIFTEEN}")
+    assert far.status_code == 422
+    assert refusal_in(far.text).reasons == ["outside_window"]
+
+
+def test_confirming_a_friday_or_a_far_date_books_nothing(member: TestClient) -> None:
+    assert member.post("/desks/a1-d3/book", data={"date": FRIDAY}).status_code == 422
+    assert member.post("/desks/a1-d3/book", data={"date": DAY_FIFTEEN}).status_code == 422
+    assert "space-mine" not in member.get("/areas/hall", params={"date": FRIDAY}).text
+
+
+def test_an_unknown_desk_is_not_found(member: TestClient) -> None:
+    assert member.get(f"/desks/a9-d9/book?date={MONDAY}").status_code == 404
+    assert member.post("/desks/a9-d9/book", data={"date": MONDAY}).status_code == 404
+
+
+def test_a_member_can_never_book_the_smoke_test_desk(member: TestClient) -> None:
+    assert member.get(f"/desks/smoke-d1/book?date={MONDAY}").status_code == 404
+    assert member.post("/desks/smoke-d1/book", data={"date": MONDAY}).status_code == 404
+
+
+def test_a_signed_out_visitor_cannot_book(client: TestClient) -> None:
+    response = client.post("/desks/a1-d3/book", data={"date": MONDAY})
+    assert response.status_code == 303
+    assert response.headers["location"].startswith("/login")
+    assert client.get(f"/desks/a1-d3/book?date={MONDAY}").status_code == 303
+
+
+def test_an_admin_books_a_desk_for_themselves(client: TestClient) -> None:
+    client.get("/test-login", params={"as": "admin"})
+    assert client.post("/desks/a1-d3/book", data={"date": MONDAY}).status_code == 303
+    page = client.get("/areas/hall", params={"date": MONDAY}).text
+    assert desk_entry(page, "a1-d3")["aria-label"] == "Hall, Desk 3, mine"
+
+
+def test_a_booking_needs_a_date(member: TestClient) -> None:
+    assert member.post("/desks/a1-d3/book", data={}).status_code == 422

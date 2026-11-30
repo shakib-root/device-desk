@@ -5,7 +5,9 @@
       aria-label="{{ space.accessible_name }}">
     {% if space.kind == "desk" or spaces|length > 1 %}<span class="space-label">{{ space.label }}</span>{% endif %}
     {% if space.capacity %}<span class="space-capacity">Capacity {{ space.capacity }}</span>{% endif %}
-    <span class="space-state">{{ space.state_text }}</span>
+    <span class="space-state">{{ space.visible_state_text }}</span>
+    {% if space.owner_initials %}<span class="owner" tabindex="0" title="{{ space.owner_name }}" data-name="{{ space.owner_name }}">{{ space.owner_initials }}</span>{% endif %}
+    {% if space.book_address %}<a class="book-link" href="{{ space.book_address }}">Book</a>{% endif %}
   </li>
   {% endfor %}
 </ul>
