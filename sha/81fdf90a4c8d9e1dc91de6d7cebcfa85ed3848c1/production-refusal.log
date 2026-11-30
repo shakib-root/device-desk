@@ -1,0 +1,11 @@
+exit code 1
+from_environment()
+  File "/home/shakib/device-desk/.worktrees/driver/src/devicedesk/web/_settings.py", line 39, in from_environment
+    return cls.from_mapping(os.environ)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/shakib/device-desk/.worktrees/driver/src/devicedesk/web/_settings.py", line 46, in from_mapping
+    raise SettingsError(
+    ...<3 lines>...
+    )
+devicedesk.web._settings.SettingsError: DEVICEDESK_TEST_LOGIN is set, but test login must never run in production. Remove DEVICEDESK_TEST_LOGIN from the environment, or set DEVICEDESK_ENV=development on a development machine.
+

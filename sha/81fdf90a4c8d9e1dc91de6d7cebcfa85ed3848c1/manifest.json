@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "kind": "log",
+      "path": "production-refusal.log",
+      "viewport": null,
+      "note": "app refuses to start: production settings plus the test login setting"
+    },
+    {
+      "kind": "screenshot",
+      "path": "office-overview-desktop.png",
+      "viewport": "desktop",
+      "note": "Office Overview, signed in as a member"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-desktop.png",
+      "viewport": "desktop",
+      "note": "Hall page: ten desks, all free"
+    },
+    {
+      "kind": "state",
+      "path": "state.json",
+      "viewport": null,
+      "note": "GET /api/state for today, including the Meeting Room's Slots"
+    },
+    {
+      "kind": "screenshot",
+      "path": "meeting-room-desktop.png",
+      "viewport": "desktop",
+      "note": "Meeting Room page with Slots"
+    },
+    {
+      "kind": "screenshot",
+      "path": "office-overview-phone.png",
+      "viewport": "phone",
+      "note": "Office Overview, signed in as a member"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-phone.png",
+      "viewport": "phone",
+      "note": "Hall page: ten desks, all free"
+    }
+  ]
+}
