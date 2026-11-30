@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+import sys
+
+from devicedesk_ctl.cli import main
+
+sys.exit(main())

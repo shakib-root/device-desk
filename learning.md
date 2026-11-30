@@ -38,8 +38,8 @@ Success means that human time goes down from ticket to ticket, while quality sta
 | Model routing | A table that maps each role to a model, an effort level and limits. |
 | Permissions | An allowlist and a denylist for the agent tools. A command outside the allowlist fails and gets logged. |
 | Guardrails | Strict types, lint, architecture rules, custom rules and tests. The build fails when one fails. |
-| Project CLI | One command-line tool that drives the running app. Agents, personas and checks use it. |
-| Feature map | A skill that tells an agent how to verify each feature: user path, commands, selectors and known problems. |
+| Project CLI | One command-line tool (`scripts/devicedesk-ctl`) that drives the running app and writes the Evidence manifest. Agents, personas and checks use it. |
+| Feature map | A skill (`verification/verify-devicedesk`, loaded as `.claude/skills/verify-devicedesk`) that tells an agent how to verify each feature: user path, commands, selectors and known problems. |
 | Required checks | Statuses that must pass before a merge: build checks, evidence, design critique and agent review. |
 | Release gate | Checks after each deploy: health, smoke test, error rate and latency against a baseline. It rolls back a bad release. |
 | Records | A run log for each step, a corrections log and the evidence store. |
