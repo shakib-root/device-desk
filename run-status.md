@@ -1,0 +1,50 @@
+# Run status
+
+Updated by `scripts/drive.py` after every step. Times are Asia/Dhaka.
+
+## Human minutes at gates
+
+Add a row each time you act at a gate.
+
+| Date | Gate | Minutes |
+|---|---|---|
+
+## Steps
+
+| Time | Ticket | Attempt | Step | Result | Model | Tokens | Cost (USD) | Minutes |
+|---|---|---|---|---|---|---|---|---|
+| 2026-11-30 03:14 | driver |  | start | pid-owned run in /home/shakib/device-desk/.worktrees/driver | script |  |  |  |
+| 2026-11-30 03:14 | #2 | 1 | start | 01a: Walking skeleton | script |  |  |  |
+| 2026-11-30 03:24 | #2 | 1 | implement | ok | claude-sonnet-5-5 | 4,989,500 | 1.76 | 9.9 |
+| 2026-11-30 03:24 | #2 | 1 | local checks | pass | script |  |  |  |
+| 2026-11-30 03:24 | #2 | 1 | failed | Evidence incomplete | script |  |  |  |
+| 2026-11-30 03:24 | #2 | 2 | start | 01a: Walking skeleton | script |  |  |  |
+| 2026-11-30 03:24 | #2 | 2 | implement | no-output | claude-sonnet-5-5 | 0 | 0.00 | 0.5 |
+| 2026-11-30 03:24 | #2 | 2 | failed | implement session ended: no-output | script |  |  |  |
+| 2026-11-30 03:24 | driver |  | stop | STOP file found; halted before the next step | script |  |  |  |
+| 2026-11-30 03:25 | #2 |  | reset | attempts 1-2 blocked by missing Chromium libraries; counter reset, logs in runs/2/env-blocked/ | script |  |  |  |
+| 2026-11-30 09:05 | driver |  | start | pid-owned run in /home/shakib/device-desk/.worktrees/driver | script |  |  |  |
+| 2026-11-30 09:05 | #2 | 1 | start | 01a: Walking skeleton | script |  |  |  |
+| 2026-11-30 09:16 | #2 | 1 | implement | ok | claude-sonnet-5-5 | 7,753,802 | 2.15 | 10.5 |
+| 2026-11-30 09:16 | #2 | 1 | local checks | pass | script |  |  |  |
+| 2026-11-30 09:16 | #2 | 1 | pull request | #21 (ui) | script |  |  |  |
+| 2026-11-30 09:22 | #2 | 1 | review | ok | claude-opus-5-5 | 971,117 | 2.48 | 5.6 |
+| 2026-11-30 09:22 | #2 | 1 | failed | 3 blocking review finding(s) | script |  |  |  |
+| 2026-11-30 09:22 | #2 | 2 | start | 01a: Walking skeleton | script |  |  |  |
+| 2026-11-30 10:24 | #2 | 2 | implement | ok | claude-sonnet-5-5 | 7,586,396 | 2.17 | 62.1 |
+| 2026-11-30 10:24 | #2 | 2 | local checks | pass | script |  |  |  |
+| 2026-11-30 10:24 | #2 | 2 | pull request | #22 (ui) | script |  |  |  |
+| 2026-11-30 10:28 | #2 | 2 | review | ok | claude-opus-5-5 | 777,554 | 2.83 | 3.4 |
+| 2026-11-30 10:29 | #2 | 2 | critique | ok | claude-sonnet-5-5 | 1,063,226 | 0.40 | 1.7 |
+| 2026-11-30 10:29 | #2 | 2 | failed | design critique status is failure | script |  |  |  |
+| 2026-11-30 10:30 | #2 | 2 | triage | ok | claude-opus-5-5 | 303,299 | 0.55 | 0.7 |
+| 2026-11-30 10:30 | #2 | 2 | triage | retry | script |  |  |  |
+| 2026-11-30 10:30 | #2 | 3 | start | 01a: Walking skeleton | script |  |  |  |
+| 2026-11-30 10:37 | #2 | 3 | implement | ok | claude-sonnet-5-5 | 4,924,492 | 1.58 | 6.4 |
+| 2026-11-30 10:37 | #2 | 3 | local checks | pass | script |  |  |  |
+| 2026-11-30 10:37 | #2 | 3 | pull request | #23 (ui) | script |  |  |  |
+| 2026-11-30 10:40 | #2 | 3 | review | ok | claude-opus-5-5 | 494,280 | 2.00 | 2.9 |
+| 2026-11-30 10:42 | #2 | 3 | critique | ok | claude-sonnet-5-5 | 1,672,310 | 0.54 | 2.1 |
+| 2026-11-30 10:42 | #2 | 3 | merged | #23 954cdb9ac999 | script |  |  |  |
+| 2026-11-30 10:42 | #2 | 3 | deploy | skipped | script |  |  |  |
+| 2026-11-30 10:42 | #2 | 3 | done | merged #23; deploy skipped | script |  |  |  |
