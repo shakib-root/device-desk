@@ -152,3 +152,12 @@ Add a row each time you act at a gate.
 | 2026-12-01 13:52 | #9 | 1 | merged | #41 4a1b1b7b721f | script |  |  |  |
 | 2026-12-01 13:52 | #9 | 1 | deploy | skipped | script |  |  |  |
 | 2026-12-01 13:52 | #9 | 1 | done | merged #41; deploy skipped | script |  |  |  |
+| 2026-12-01 13:52 | #10 | 1 | start | 09: Book the Meeting Room | script |  |  |  |
+| 2026-12-01 14:17 | #10 | 1 | implement | ok | claude-sonnet-5-5 | 839,322 | 3.99 | 25.1 |
+| 2026-12-01 14:20 | #10 | 1 | local checks | pass | script |  |  |  |
+| 2026-12-01 14:20 | #10 | 1 | pull request | #42 (ui) | script |  |  |  |
+| 2026-12-01 14:23 | #10 | 1 | review | ok | claude-opus-5-5 | 680,883 | 2.11 | 3.3 |
+| 2026-12-01 14:26 | #10 | 1 | critique | ok | claude-sonnet-5-5 | 2,597,207 | 0.69 | 2.8 |
+| 2026-12-01 14:26 | #10 | 1 | merged | #42 0127d24ed138 | script |  |  |  |
+| 2026-12-01 14:26 | #10 | 1 | deploy | skipped | script |  |  |  |
+| 2026-12-01 14:26 | #10 | 1 | done | merged #42; deploy skipped | script |  |  |  |
