@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "kind": "state",
+      "path": "state-2026-12-02.json",
+      "viewport": null,
+      "note": "before admin cancel"
+    },
+    {
+      "kind": "screenshot",
+      "path": "admin-view-desktop.png",
+      "viewport": "desktop",
+      "note": "Admin view for Wed 2 Dec: every Space with its Owner and times"
+    },
+    {
+      "kind": "screenshot",
+      "path": "admin-view-phone.png",
+      "viewport": "phone",
+      "note": "Admin view on a phone"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-02-2.json",
+      "viewport": null,
+      "note": "a1-d3 taken to free after admin cancel"
+    },
+    {
+      "kind": "state-diff",
+      "path": "state-diff-2026-12-02.json",
+      "viewport": null,
+      "note": "a1-d3 taken to free after admin cancel"
+    },
+    {
+      "kind": "screenshot",
+      "path": "my-bookings-after-admin-cancel-desktop.png",
+      "viewport": "desktop",
+      "note": "Owner's My bookings after an admin cancel"
+    },
+    {
+      "kind": "screenshot",
+      "path": "my-bookings-after-admin-cancel-phone.png",
+      "viewport": "phone",
+      "note": "Owner's My bookings after an admin cancel, phone"
+    }
+  ]
+}
