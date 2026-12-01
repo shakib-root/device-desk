@@ -5,8 +5,10 @@
 ## Run it
 
 ```bash
-tmux new -d -s driver 'cd ~/device-desk && uv run python scripts/drive.py 2>&1 | tee -a runs/driver.log'
+tmux new -d -s driver 'cd ~/device-desk && while [ ! -f STOP ]; do uv run python scripts/drive.py 2>&1 | tee -a runs/driver.log; [ -f STOP ] || sleep 120; done'
 ```
+
+The loop starts the driver again 2 minutes after a crash, until `STOP` exists. If GitHub can't be reached, for example just after the machine wakes from sleep, the driver retries the command for about 17 minutes. If GitHub is still unreachable after that, the driver logs a `crash` row and the loop starts it again. The driver can't run while the machine sleeps, so keep the machine awake during a run.
 
 - `--dry-run` prints the next ticket and exits.
 - `--once` works one ticket and exits.
@@ -30,7 +32,7 @@ Create a file named `STOP` in the repo root. The driver halts before its next st
 
 A failed attempt starts over from `main` in a fresh session, with the failure log. After the second failure, triage on Opus chooses `retry` (with guidance), `split` (filed as `proposal` issues) or `escalate`. After the third, the ticket gets `agent-failed` and `needs-human`, and the failure is logged for `corrections.md`.
 
-A usage limit doesn't count as a failure: the driver waits for the reset and repeats the step.
+A usage limit doesn't count as a failure: the driver waits until the reset time the message states, and repeats the step. That includes the 5-hour and weekly limits. A failed GitHub connection doesn't count either: the command is retried with backoff.
 
 ## Every other pull request
 

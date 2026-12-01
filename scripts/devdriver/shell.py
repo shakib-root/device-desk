@@ -1,4 +1,7 @@
+import re
 import subprocess
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +23,18 @@ class Output:
     err: str
 
 
+NETWORK_RETRY_DELAYS = (30.0, 60.0, 120.0, 240.0, 300.0, 300.0)
+NETWORK_FAILURE = re.compile(
+    r"error connecting to|could not resolve host|failed to connect to"
+    r"|i/o timeout|tls handshake timeout|connection reset by peer|network is unreachable",
+    re.I,
+)
+
+
+def network_failure(message: str) -> bool:
+    return NETWORK_FAILURE.search(message) is not None
+
+
 def run(
     args: list[str],
     cwd: Path,
@@ -27,16 +42,25 @@ def run(
     check: bool = True,
     stdin: str | None = None,
     timeout: float = 600,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> Output:
-    done = subprocess.run(
-        args,
-        cwd=cwd,
-        input=stdin,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=False,
-    )
+    delays = iter(NETWORK_RETRY_DELAYS)
+    while True:
+        done = subprocess.run(
+            args,
+            cwd=cwd,
+            input=stdin,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+        if done.returncode == 0 or not network_failure(done.stderr):
+            break
+        delay = next(delays, None)
+        if delay is None:
+            break
+        sleep(delay)
     if check and done.returncode != 0:
         raise CommandError(args, done.returncode, done.stdout, done.stderr)
     return Output(done.returncode, done.stdout, done.stderr)
