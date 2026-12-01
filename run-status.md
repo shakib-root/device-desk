@@ -143,3 +143,12 @@ Add a row each time you act at a gate.
 | 2026-12-01 04:07 | #4 | 3 | merged | #40 7733cc13fbf1 | script |  |  |  |
 | 2026-12-01 04:07 | #4 | 3 | deploy | skipped | script |  |  |  |
 | 2026-12-01 04:07 | #4 | 3 | done | merged #40; deploy skipped | script |  |  |  |
+| 2026-12-01 04:07 | #9 | 1 | start | 08: My bookings and cancelling | script |  |  |  |
+| 2026-12-01 12:29 | #9 | 1 | implement | ok | claude-sonnet-5-5 | 8,848,965 | 2.79 | 501.8 |
+| 2026-12-01 13:45 | #9 | 1 | local checks | pass | script |  |  |  |
+| 2026-12-01 13:45 | #9 | 1 | pull request | #41 (ui) | script |  |  |  |
+| 2026-12-01 13:49 | #9 | 1 | review | ok | claude-opus-5-5 | 247,129 | 3.30 | 4.2 |
+| 2026-12-01 13:52 | #9 | 1 | critique | ok | claude-sonnet-5-5 | 1,963,332 | 0.51 | 2.1 |
+| 2026-12-01 13:52 | #9 | 1 | merged | #41 4a1b1b7b721f | script |  |  |  |
+| 2026-12-01 13:52 | #9 | 1 | deploy | skipped | script |  |  |  |
+| 2026-12-01 13:52 | #9 | 1 | done | merged #41; deploy skipped | script |  |  |  |
