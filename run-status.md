@@ -161,3 +161,12 @@ Add a row each time you act at a gate.
 | 2026-12-01 14:26 | #10 | 1 | merged | #42 0127d24ed138 | script |  |  |  |
 | 2026-12-01 14:26 | #10 | 1 | deploy | skipped | script |  |  |  |
 | 2026-12-01 14:26 | #10 | 1 | done | merged #42; deploy skipped | script |  |  |  |
+| 2026-12-01 14:26 | #11 | 1 | start | 10: Admin: cancel any Booking and an admin view | script |  |  |  |
+| 2026-12-01 15:14 | #11 | 1 | implement | ok | claude-sonnet-5-5 | 11,094,288 | 2.47 | 47.3 |
+| 2026-12-01 15:40 | #11 | 1 | local checks | pass | script |  |  |  |
+| 2026-12-01 15:51 | #11 | 1 | pull request | #43 (ui) | script |  |  |  |
+| 2026-12-01 15:55 | #11 | 1 | review | ok | claude-opus-5-5 | 428,666 | 2.26 | 3.3 |
+| 2026-12-01 16:00 | #11 | 1 | critique | ok | claude-sonnet-5-5 | 2,059,733 | 0.56 | 5.3 |
+| 2026-12-01 16:00 | #11 | 1 | merged | #43 f3096b882d9a | script |  |  |  |
+| 2026-12-01 16:00 | #11 | 1 | deploy | skipped | script |  |  |  |
+| 2026-12-01 16:00 | #11 | 1 | done | merged #43; deploy skipped | script |  |  |  |
