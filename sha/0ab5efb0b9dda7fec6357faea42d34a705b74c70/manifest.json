@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "kind": "state",
+      "path": "state-2026-12-03.json",
+      "viewport": null,
+      "note": "Thu 3 Dec before cancel: a1-d3 mine"
+    },
+    {
+      "kind": "screenshot",
+      "path": "my-bookings-before-desktop.png",
+      "viewport": "desktop",
+      "note": "My bookings: two upcoming Bookings, each with a Cancel control"
+    },
+    {
+      "kind": "screenshot",
+      "path": "my-bookings-before-phone.png",
+      "viewport": "phone",
+      "note": "My bookings on a phone: two upcoming Bookings"
+    },
+    {
+      "kind": "screenshot",
+      "path": "my-bookings-after-desktop.png",
+      "viewport": "desktop",
+      "note": "My bookings after cancelling: Thu 3 Dec marked Cancelled by you, no Cancel control"
+    },
+    {
+      "kind": "screenshot",
+      "path": "my-bookings-after-phone.png",
+      "viewport": "phone",
+      "note": "My bookings on a phone after cancelling"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-03-2.json",
+      "viewport": null,
+      "note": "Thu 3 Dec: a1-d3 mine to free after cancel"
+    },
+    {
+      "kind": "state-diff",
+      "path": "state-diff-2026-12-03.json",
+      "viewport": null,
+      "note": "Thu 3 Dec: a1-d3 mine to free after cancel"
+    }
+  ]
+}
