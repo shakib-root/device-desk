@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% macro booking_list(items) %}
+<ul class="bookings">
+  {% for booking in items %}
+  <li class="booking booking-{{ booking.status }}" data-booking-id="{{ booking.id }}" data-booking-status="{{ booking.status }}" data-date="{{ booking.date }}">
+    <span class="booking-where">{{ booking.where }}</span>
+    <span class="booking-when">{{ booking.when }}</span>
+    <span class="booking-status">{{ booking.status_text }}</span>
+    {% if booking.cancel_address %}<a class="cancel-link" data-cancel-link href="{{ booking.cancel_address }}" aria-label="Cancel {{ booking.where }}, {{ booking.when }}">Cancel</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if not upcoming and not history %}
+<p class="empty-note">You have no Bookings yet. Pick a free Desk from the <a href="/">Office Overview</a>.</p>
+{% endif %}
+{% if upcoming %}
+<section aria-labelledby="upcoming-heading">
+  <h2 id="upcoming-heading">Upcoming</h2>
+  {{ booking_list(upcoming) }}
+</section>
+{% endif %}
+{% if history %}
+<section aria-labelledby="history-heading">
+  <h2 id="history-heading">Past and cancelled</h2>
+  {{ booking_list(history) }}
+</section>
+{% endif %}
+{% endblock %}

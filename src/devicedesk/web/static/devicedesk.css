@@ -289,6 +289,80 @@ select {
   background: var(--card);
 }
 
+.bookings {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.booking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left-width: 6px;
+  border-radius: 8px;
+}
+
+.booking-upcoming {
+  border-left-color: var(--mine);
+}
+
+.booking-past {
+  border-left-color: var(--taken);
+}
+
+.booking-cancelled {
+  border-left-color: var(--blocked);
+}
+
+.booking-where,
+.booking-when,
+.booking-status {
+  grid-column: 1;
+}
+
+.booking-where {
+  font-weight: 600;
+}
+
+.booking-when,
+.booking-status {
+  color: var(--muted);
+}
+
+.booking-cancelled .booking-where,
+.booking-cancelled .booking-when {
+  text-decoration: line-through;
+}
+
+.booking-cancelled .booking-status {
+  color: var(--blocked);
+  font-weight: 700;
+}
+
+.cancel-link {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 1rem;
+  font-weight: 600;
+  color: var(--blocked);
+  background: var(--card);
+  border: 1px solid var(--blocked);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
 .timeline {
   margin-top: 2rem;
 }

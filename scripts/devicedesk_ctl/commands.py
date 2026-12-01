@@ -41,6 +41,8 @@ SIGN_IN_NEXT = invoke("login", "--as", "member")
 SCREENSHOT_EXAMPLE = invoke("screenshot", "floor-plan.png", "--viewport", "desktop")
 DEFAULT_TAIL = 50
 CONFIRM_BUTTON = "Confirm booking"
+CANCEL_BUTTON = "Confirm cancellation"
+SUBJECT = re.compile(r'class="booking-subject">(?P<subject>.*?)</p>', re.DOTALL)
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 TAG = re.compile(r"<[^>]+>")
 REFUSAL = re.compile(r'data-refusal="(?P<reason>[a-z_]+)"[^>]*>(?P<message>.*?)</p>', re.DOTALL)
@@ -223,22 +225,42 @@ def goto(workspace: Workspace, args: Args) -> Result:
         final = page.url
         title = page.title()
         status = response.status if response else 0
+        listed = _read_bookings(page) if page_name == "my-bookings" and status < 400 else None
     if urlsplit(final).path == SIGN_IN_PATH:
         raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
     if status >= 400:
         raise CtlError(
-            f"{page_name} answered HTTP {status} at {target}. "
-            "my-bookings and admin arrive in later tickets.",
+            f"{page_name} answered HTTP {status} at {target}. admin arrives in a later ticket.",
             invoke("goto", "floor-plan"),
         )
     write_json(workspace.page_file, {"url": final})
-    return {
+    result: Result = {
         "ok": True,
         "summary": f"At {final} ({title}).",
         "url": final,
         "status": status,
         "title": title,
     }
+    if listed is not None:
+        result["bookings"] = listed
+    return result
+
+
+def _read_bookings(page: Page) -> list[jsonv.JSON]:
+    found: list[jsonv.JSON] = []
+    for item in page.locator("li[data-booking-id]").all():
+        found.append(
+            {
+                "id": int(item.get_attribute("data-booking-id") or "0"),
+                "date": item.get_attribute("data-date") or "",
+                "where": item.locator(".booking-where").inner_text(),
+                "when": item.locator(".booking-when").inner_text(),
+                "status": item.get_attribute("data-booking-status") or "",
+                "status_text": item.locator(".booking-status").inner_text(),
+                "can_cancel": item.locator("[data-cancel-link]").count() > 0,
+            }
+        )
+    return found
 
 
 def _booking_error(reason: str, message: str, date: str) -> CtlError:
@@ -328,6 +350,85 @@ def _raise_if_refused(page: Page, status: int, desk_id: str, date: str) -> None:
         raise CtlError(
             f"The booking page answered HTTP {status}.", invoke("server-log", "--tail", "20")
         )
+
+
+def _cancel_error(message: str) -> CtlError:
+    return CtlError(message, invoke("goto", "my-bookings"))
+
+
+def _preview_cancellation(workspace: Workspace, target: str, booking_id: int) -> Result:
+    base = target.split("/bookings/", maxsplit=1)[0]
+    with sync_playwright() as playwright:
+        context = playwright.request.new_context(
+            storage_state=workspace.session_file if workspace.session_file.exists() else None
+        )
+        try:
+            response = context.get(target, max_redirects=0)
+            status = response.status
+            body = response.text()
+        except PlaywrightError as error:
+            raise _unreachable(base, error) from error
+        finally:
+            context.dispose()
+    if status in REDIRECT_STATUSES:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    found = REFUSAL.search(body)
+    if found is not None:
+        raise _cancel_error(_text_of(found.group("message")))
+    if status >= 400:
+        raise CtlError(
+            f"The cancel page answered HTTP {status}.", invoke("server-log", "--tail", "20")
+        )
+    subject = SUBJECT.search(body)
+    what = _text_of(subject.group("subject")) if subject else f"Booking {booking_id}"
+    return dry_run(
+        f"cancel would cancel Booking {booking_id}: {what}.",
+        [f"open {target}", f"press Confirm cancellation for Booking {booking_id}"],
+    )
+
+
+def _raise_if_cancel_refused(page: Page, status: int) -> None:
+    if urlsplit(page.url).path == SIGN_IN_PATH:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    refusal = page.locator("[data-refusal]")
+    if refusal.count():
+        raise _cancel_error(_text_of(refusal.first.inner_text()))
+    if status >= 400:
+        raise CtlError(
+            f"The cancel page answered HTTP {status}.", invoke("server-log", "--tail", "20")
+        )
+
+
+def cancel(workspace: Workspace, args: Args) -> Result:
+    booking_id = args.number("booking_id")
+    if booking_id is None:
+        raise CtlError("Say which Booking to cancel.", invoke("goto", "my-bookings"))
+    base = server.target_url(workspace, args.maybe("url"))
+    target = f"{base}/bookings/{booking_id}/cancel"
+    if args.flag("dry_run"):
+        return _preview_cancellation(workspace, target, booking_id)
+    with open_page(workspace, "cancel") as page:
+        try:
+            response = page.goto(target)
+        except PlaywrightError as error:
+            raise _unreachable(base, error) from error
+        settle(page)
+        _raise_if_cancel_refused(page, response.status if response else 0)
+        what = _text_of(page.locator(".booking-subject").inner_text())
+        page.get_by_role("button", name=CANCEL_BUTTON).click()
+        settle(page)
+        _raise_if_cancel_refused(page, 200)
+        final = page.url
+        entry = page.locator(f'li[data-booking-id="{booking_id}"] .booking-status')
+        outcome = entry.inner_text() if entry.count() else ""
+    write_json(workspace.page_file, {"url": final})
+    return {
+        "ok": True,
+        "summary": f"Cancelled Booking {booking_id}: {what}.",
+        "booking": booking_id,
+        "status": outcome,
+        "url": final,
+    }
 
 
 def _current_page(workspace: Workspace) -> str:

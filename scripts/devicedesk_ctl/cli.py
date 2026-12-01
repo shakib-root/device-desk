@@ -96,6 +96,15 @@ def _book(parser: argparse.ArgumentParser) -> None:
     _url(parser)
 
 
+def _cancel(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "booking_id",
+        type=positive_number,
+        help="the Booking id (goto my-bookings lists your Bookings with their ids)",
+    )
+    _url(parser)
+
+
 def _state(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--date", type=iso_date, help="the date to show, YYYY-MM-DD (default today)"
@@ -160,6 +169,7 @@ COMMANDS = (
     Command("login", "sign in through test login", True, _login, commands.login),
     Command("goto", "open floor-plan, my-bookings or admin", True, _goto, commands.goto),
     Command("book", "book a Desk as the signed-in Member", True, _book, commands.book),
+    Command("cancel", "cancel one of your Bookings", True, _cancel, commands.cancel),
     Command("state", "print the State of every Space as JSON", True, _state, commands.state),
     Command(
         "snapshot",

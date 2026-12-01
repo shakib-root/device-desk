@@ -15,6 +15,7 @@
       <a href="/areas/{{ area.id }}">{{ area.name }}</a>
       {% endfor %}
       <a href="/meeting-rooms">{{ meeting_rooms_name }}</a>
+      {% if actor %}<a href="/my-bookings">My bookings</a>{% endif %}
     </nav>
     {% if actor %}
     <form class="who" method="post" action="/logout">

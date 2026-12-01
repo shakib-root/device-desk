@@ -3,6 +3,10 @@ from dataclasses import dataclass
 
 from devicedesk.booking import (
     BOOKING_WINDOW_DAYS,
+    BookingStatus,
+    Canceller,
+    Clock,
+    DeskBooking,
     DeskState,
     Reason,
     Refusal,
@@ -30,7 +34,13 @@ REFUSAL_STATUS = {
     Reason.NOT_WORK_DAY: 422,
     Reason.UNKNOWN_SPACE: 404,
     Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE: 403,
+    Reason.UNKNOWN_BOOKING: 404,
+    Reason.NOT_OWNER: 403,
+    Reason.ALREADY_CANCELLED: 409,
+    Reason.BOOKING_ENDED: 409,
 }
+MY_BOOKINGS_ADDRESS = "/my-bookings"
+CANCELLED_TEXT = {Canceller.OWNER: "Cancelled by you", Canceller.ADMIN: "Cancelled by admin"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,8 +81,70 @@ class RefusalView:
     status: int
 
 
+@dataclass(frozen=True, slots=True)
+class BookingView:
+    id: int
+    where: str
+    when: str
+    date: str
+    status: str
+    status_text: str
+    cancel_address: str | None
+
+
 def date_label(date: dt.date) -> str:
     return f"{date:%a} {date.day} {date:%b}"
+
+
+def desk_where(layout: Layout, desk_id: str) -> str:
+    found = find_desk(layout, desk_id)
+    return desk_id if found is None else f"{found[0].name}, {found[1].label}"
+
+
+def booking_status(booking: DeskBooking, clock: Clock) -> str:
+    if booking.status is BookingStatus.CANCELLED:
+        return "cancelled"
+    return "past" if booking.has_ended(clock) else "upcoming"
+
+
+def booking_view(layout: Layout, booking: DeskBooking, clock: Clock) -> BookingView:
+    status = booking_status(booking, clock)
+    if status == "cancelled":
+        status_text = CANCELLED_TEXT[booking.cancelled_by or Canceller.OWNER]
+    else:
+        status_text = status.capitalize()
+    return BookingView(
+        id=booking.id,
+        where=desk_where(layout, booking.desk_id),
+        when=f"{date_label(booking.date)}, all day",
+        date=booking.date.isoformat(),
+        status=status,
+        status_text=status_text,
+        cancel_address=cancel_address(booking.id) if status == "upcoming" else None,
+    )
+
+
+def cancel_address(booking_id: int) -> str:
+    return f"/bookings/{booking_id}/cancel"
+
+
+def cancel_refusal_view(refusal: Refusal) -> RefusalView:
+    status = REFUSAL_STATUS[refusal.reason]
+    messages = {
+        Reason.NOT_OWNER: "That Booking belongs to someone else, so only they can cancel it. "
+        "Nothing was cancelled.",
+        Reason.ALREADY_CANCELLED: "That Booking is already cancelled. Nothing more to do.",
+        Reason.BOOKING_ENDED: "That Booking has already ended, so it can't be cancelled any "
+        "more. It stays in your history.",
+        Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE: "That Booking can't be cancelled from here.",
+    }
+    return RefusalView(
+        refusal.reason.value,
+        messages.get(refusal.reason, "That Booking can't be cancelled."),
+        MY_BOOKINGS_ADDRESS,
+        "Back to My bookings",
+        status,
+    )
 
 
 def area_address(area: Area, date: dt.date | None) -> str:

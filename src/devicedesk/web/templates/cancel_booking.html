@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if refusal %}
+<p class="refusal" role="alert" data-refusal="{{ refusal.reason }}">{{ refusal.message }}</p>
+<p><a class="back-link" href="{{ refusal.link_address }}" data-refusal-link>{{ refusal.link_text }}</a></p>
+{% else %}
+<p class="booking-subject"><strong>{{ where }}</strong> on <strong>{{ date_text }}</strong></p>
+<form class="confirm-form" method="post" action="/bookings/{{ booking_id }}/cancel">
+  <button type="submit">Confirm cancellation</button>
+  <a class="back-link" href="/my-bookings">Keep it</a>
+</form>
+{% endif %}
+{% endblock %}
