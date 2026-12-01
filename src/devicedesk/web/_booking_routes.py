@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from devicedesk.booking import Booking, Bookings, Clock, Refusal
 from devicedesk.identity import Admin, Member
 from devicedesk.layout import Layout
+from devicedesk.web._admin_views import admin_address
 from devicedesk.web._views import (
     MY_BOOKINGS_ADDRESS,
     booking_started,
@@ -45,9 +46,12 @@ def add_my_bookings_routes(
                 date_text=None,
                 started=False,
                 refusal=shown,
+                others=False,
+                back_address=MY_BOOKINGS_ADDRESS,
             )
             response.status_code = shown.status
             return response
+        others = result.owner_id != actor.id
         return render(
             request,
             "cancel_booking.html",
@@ -58,6 +62,8 @@ def add_my_bookings_routes(
             date_text=booking_when(result),
             started=booking_started(result, clock),
             refusal=None,
+            others=others,
+            back_address=admin_address(result.date.isoformat()) if others else MY_BOOKINGS_ADDRESS,
         )
 
     @app.get("/my-bookings", response_class=HTMLResponse)
@@ -97,4 +103,6 @@ def add_my_bookings_routes(
         result = bookings.cancel(actor, booking_id, clock)
         if isinstance(result, Refusal):
             return cancellation_page(request, actor, booking_id, result)
+        if result.owner_id != actor.id:
+            return RedirectResponse(admin_address(result.date.isoformat()), status_code=303)
         return RedirectResponse(MY_BOOKINGS_ADDRESS, status_code=303)

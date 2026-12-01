@@ -11,6 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from devicedesk.booking import Bookings, Clock, Refusal, State, is_work_day, local_today
 from devicedesk.identity import Admin, Member, actor_for_test_login
 from devicedesk.layout import load_layout
+from devicedesk.web._admin_routes import add_admin_routes
 from devicedesk.web._booking_routes import add_my_bookings_routes
 from devicedesk.web._desk_routes import add_desk_booking_routes
 from devicedesk.web._room_routes import add_room_booking_routes
@@ -72,6 +73,7 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
             name,
             {
                 "actor": actor,
+                "is_admin": isinstance(actor, Admin),
                 "areas": layout.areas,
                 "meeting_rooms_name": layout.meeting_rooms.name,
                 **context,
@@ -119,35 +121,21 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
             spaces=spaces,
         )
 
-    add_desk_booking_routes(
-        app,
-        layout=layout,
-        bookings=bookings,
-        clock=clock,
-        current_actor=current_actor,
-        sign_in_redirect=sign_in_redirect,
-        render=render,
-    )
-
-    add_room_booking_routes(
-        app,
-        layout=layout,
-        bookings=bookings,
-        clock=clock,
-        current_actor=current_actor,
-        sign_in_redirect=sign_in_redirect,
-        render=render,
-    )
-
-    add_my_bookings_routes(
-        app,
-        layout=layout,
-        bookings=bookings,
-        clock=clock,
-        current_actor=current_actor,
-        sign_in_redirect=sign_in_redirect,
-        render=render,
-    )
+    for add_routes in (
+        add_desk_booking_routes,
+        add_room_booking_routes,
+        add_my_bookings_routes,
+        add_admin_routes,
+    ):
+        add_routes(
+            app,
+            layout=layout,
+            bookings=bookings,
+            clock=clock,
+            current_actor=current_actor,
+            sign_in_redirect=sign_in_redirect,
+            render=render,
+        )
 
     @app.get("/meeting-rooms", response_class=HTMLResponse)
     def meeting_rooms_page(request: Request, day: Day = None) -> Response:

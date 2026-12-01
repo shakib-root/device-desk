@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p class="refusal" role="alert" data-refusal="{{ reason }}">{{ message }}</p>
+<p><a class="back-link" href="{{ link_address }}" data-refusal-link>{{ link_text }}</a></p>
+{% endblock %}

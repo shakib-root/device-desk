@@ -45,6 +45,7 @@ REFUSAL_STATUS = {
     Reason.OVERLAP: 409,
     Reason.SLOT_ENDED: 422,
     Reason.INVALID_SLOTS: 422,
+    Reason.NOT_ADMIN: 403,
 }
 MY_BOOKINGS_ADDRESS = "/my-bookings"
 MEETING_ROOMS_ADDRESS = "/meeting-rooms"

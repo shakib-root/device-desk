@@ -28,6 +28,7 @@ class Reason(StrEnum):
     OVERLAP = "overlap"
     SLOT_ENDED = "slot_ended"
     INVALID_SLOTS = "invalid_slots"
+    NOT_ADMIN = "not_admin"
 
 
 @dataclass(frozen=True, slots=True)

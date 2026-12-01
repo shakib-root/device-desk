@@ -120,7 +120,7 @@ def _cancel(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "booking_id",
         type=positive_number,
-        help="the Booking id (goto my-bookings lists your Bookings with their ids)",
+        help="the Booking id (goto my-bookings, or goto admin as an Admin, lists them)",
     )
     _url(parser)
 
@@ -195,7 +195,13 @@ COMMANDS = (
         _book,
         commands.book,
     ),
-    Command("cancel", "cancel one of your Bookings", True, _cancel, commands.cancel),
+    Command(
+        "cancel",
+        "cancel one of your Bookings, or anyone's when signed in as an Admin",
+        True,
+        _cancel,
+        commands.cancel,
+    ),
     Command("state", "print the State of every Space as JSON", True, _state, commands.state),
     Command(
         "snapshot",

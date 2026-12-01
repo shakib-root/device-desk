@@ -158,11 +158,6 @@ def test_someone_else_cannot_cancel_a_booking(bookings: Bookings) -> None:
     assert desk_state(bookings, MEMBER, HALL_DESK, MONDAY).state is SpaceState.MINE
 
 
-def test_an_admin_is_not_the_owner_until_admin_cancellation_arrives(bookings: Bookings) -> None:
-    booking = booked(bookings, MEMBER, HALL_DESK, MONDAY)
-    assert refused_cancel(bookings, ADMIN, booking.id).reason is Reason.NOT_OWNER
-
-
 def test_cancelling_an_unknown_booking_is_refused(bookings: Bookings) -> None:
     assert refused_cancel(bookings, MEMBER, 999).reason is Reason.UNKNOWN_BOOKING
 

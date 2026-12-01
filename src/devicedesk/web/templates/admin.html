@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}: who holds what</h1>
+{% if refusal %}
+<p class="refusal" role="alert" data-refusal="{{ refusal.reason }}">{{ refusal.message }}</p>
+<p><a class="back-link" href="/" data-refusal-link>Back to the Office Overview</a></p>
+{% else %}
+{% include "_date_picker.html" %}
+{% for section in sections %}
+<section class="admin-section" aria-labelledby="admin-{{ loop.index }}">
+  <h2 id="admin-{{ loop.index }}">{{ section.name }}</h2>
+  <ul class="admin-spaces">
+    {% for space in section.spaces %}
+    <li class="admin-space{% if space.holds %} admin-held{% endif %}" data-admin-space="{{ space.id }}" aria-label="{{ space.accessible_name }}">
+      <span class="space-label">{{ space.label }}</span>
+      {% if not space.holds %}<span class="space-state">Free</span>{% endif %}
+      {% for hold in space.holds %}
+      <div class="hold" data-hold-booking-id="{{ hold.booking_id }}" data-space-id="{{ space.id }}" data-owner="{{ hold.owner_name }}">
+        <span class="hold-owner" title="{{ hold.owner_email }}">{{ hold.owner_name }}</span>
+        <span class="hold-times">{{ hold.times }}</span>
+        {% if hold.cancel_address %}<a class="cancel-link" data-cancel-link href="{{ hold.cancel_address }}" aria-label="{{ hold.cancel_label }}">Cancel</a>{% endif %}
+      </div>
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}
