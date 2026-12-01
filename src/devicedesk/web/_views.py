@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 from devicedesk.booking import (
     BOOKING_WINDOW_DAYS,
+    DHAKA,
+    Booking,
     BookingStatus,
     Canceller,
     Clock,
@@ -10,12 +12,13 @@ from devicedesk.booking import (
     DeskState,
     Reason,
     Refusal,
+    RoomBooking,
     RoomState,
     SlotState,
     SpaceState,
     State,
 )
-from devicedesk.layout import Area, Desk, Layout
+from devicedesk.layout import Area, Desk, Layout, MeetingRoom
 
 EN_DASH = chr(0x2013)
 
@@ -38,15 +41,36 @@ REFUSAL_STATUS = {
     Reason.NOT_OWNER: 403,
     Reason.ALREADY_CANCELLED: 409,
     Reason.BOOKING_ENDED: 409,
+    Reason.TOO_LONG: 422,
+    Reason.OVERLAP: 409,
+    Reason.SLOT_ENDED: 422,
+    Reason.INVALID_SLOTS: 422,
 }
 MY_BOOKINGS_ADDRESS = "/my-bookings"
+MEETING_ROOMS_ADDRESS = "/meeting-rooms"
 CANCELLED_TEXT = {Canceller.OWNER: "Cancelled by you", Canceller.ADMIN: "Cancelled by admin"}
 
 
 @dataclass(frozen=True, slots=True)
 class SlotView:
+    start: str
     times: str
+    state: str
     state_text: str
+    visible_state_text: str
+    accessible_name: str
+    owner_initials: str | None = None
+    owner_name: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RoomFormView:
+    action: str
+    date: str
+    start_options: tuple[str, ...]
+    end_options: tuple[str, ...]
+    default_start: str
+    default_end: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +87,7 @@ class SpaceView:
     owner_initials: str | None = None
     owner_name: str | None = None
     book_address: str | None = None
+    room_form: RoomFormView | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,27 +121,65 @@ def date_label(date: dt.date) -> str:
     return f"{date:%a} {date.day} {date:%b}"
 
 
+def time_range(start: dt.time, end: dt.time) -> str:
+    return f"{start:%H:%M}{EN_DASH}{end:%H:%M}"
+
+
+def room_when(date: dt.date, start: dt.time, end: dt.time) -> str:
+    return f"{date_label(date)}, {time_range(start, end)}"
+
+
 def desk_where(layout: Layout, desk_id: str) -> str:
     found = find_desk(layout, desk_id)
     return desk_id if found is None else f"{found[0].name}, {found[1].label}"
 
 
-def booking_status(booking: DeskBooking, clock: Clock) -> str:
+def find_room(layout: Layout, room_id: str) -> MeetingRoom | None:
+    return next((room for room in layout.meeting_rooms.rooms if room.id == room_id), None)
+
+
+def room_where(layout: Layout, room_id: str) -> str:
+    found = find_room(layout, room_id)
+    return room_id if found is None else found.label
+
+
+def booking_where(layout: Layout, booking: Booking) -> str:
+    if isinstance(booking, DeskBooking):
+        return desk_where(layout, booking.desk_id)
+    return room_where(layout, booking.room_id)
+
+
+def booking_when(booking: Booking) -> str:
+    if isinstance(booking, DeskBooking):
+        return date_label(booking.date)
+    return room_when(
+        booking.date,
+        booking.starts_at.astimezone(DHAKA).time(),
+        booking.ends_at.astimezone(DHAKA).time(),
+    )
+
+
+def booking_status(booking: Booking, clock: Clock) -> str:
     if booking.status is BookingStatus.CANCELLED:
         return "cancelled"
     return "past" if booking.has_ended(clock) else "upcoming"
 
 
-def booking_view(layout: Layout, booking: DeskBooking, clock: Clock) -> BookingView:
+def booking_started(booking: Booking, clock: Clock) -> bool:
+    return isinstance(booking, RoomBooking) and booking.has_started(clock)
+
+
+def booking_view(layout: Layout, booking: Booking, clock: Clock) -> BookingView:
     status = booking_status(booking, clock)
     if status == "cancelled":
         status_text = CANCELLED_TEXT[booking.cancelled_by or Canceller.OWNER]
     else:
         status_text = status.capitalize()
+    when = f"{date_label(booking.date)}, all day" if isinstance(booking, DeskBooking) else None
     return BookingView(
         id=booking.id,
-        where=desk_where(layout, booking.desk_id),
-        when=f"{date_label(booking.date)}, all day",
+        where=booking_where(layout, booking),
+        when=when or booking_when(booking),
         date=booking.date.isoformat(),
         status=status,
         status_text=status_text,
@@ -176,7 +239,30 @@ def desk_view(desk: DeskState, area_name: str, book_address: str | None) -> Spac
     )
 
 
-def room_view(room: RoomState) -> SpaceView:
+def _slot_ended(date: dt.date, slot: SlotState, clock: Clock) -> bool:
+    now = clock().astimezone(DHAKA)
+    return (date, slot.end) <= (now.date(), now.time())
+
+
+def _room_form(room: RoomState, date: dt.date, clock: Clock) -> RoomFormView:
+    free = [
+        number
+        for number, slot in enumerate(room.slots)
+        if slot.state is SpaceState.FREE and not _slot_ended(date, slot, clock)
+    ]
+    first = free[0] if free else 0
+    last = min(first + 1, len(room.slots) - 1)
+    return RoomFormView(
+        action=f"/rooms/{room.id}/book",
+        date=date.isoformat(),
+        start_options=tuple(f"{slot.start:%H:%M}" for slot in room.slots),
+        end_options=tuple(f"{slot.end:%H:%M}" for slot in room.slots),
+        default_start=f"{room.slots[first].start:%H:%M}",
+        default_end=f"{room.slots[last].end:%H:%M}",
+    )
+
+
+def room_view(room: RoomState, date: dt.date, clock: Clock, can_book: bool) -> SpaceView:
     state_text = STATE_TEXT[room.state]
     return SpaceView(
         kind="room",
@@ -188,12 +274,23 @@ def room_view(room: RoomState) -> SpaceView:
         visible_state_text=VISIBLE_STATE_TEXT[room.state],
         capacity=room.capacity,
         slots=tuple(_slot_view(slot) for slot in room.slots),
+        room_form=_room_form(room, date, clock) if can_book else None,
     )
 
 
 def _slot_view(slot: SlotState) -> SlotView:
+    times = time_range(slot.start, slot.end)
+    state_text = STATE_TEXT[slot.state]
+    accessible_state = state_text if slot.owner is None else f"{state_text} by {slot.owner.name}"
     return SlotView(
-        times=f"{slot.start:%H:%M}{EN_DASH}{slot.end:%H:%M}", state_text=STATE_TEXT[slot.state]
+        start=f"{slot.start:%H:%M}",
+        times=times,
+        state=slot.state.value,
+        state_text=state_text,
+        visible_state_text=VISIBLE_STATE_TEXT[slot.state],
+        accessible_name=f"{times}, {accessible_state}",
+        owner_initials=None if slot.owner is None else slot.owner.initials,
+        owner_name=None if slot.owner is None else slot.owner.name,
     )
 
 
@@ -214,8 +311,12 @@ def area_views(
     ]
 
 
-def meeting_room_views(state: State) -> list[SpaceView]:
-    return [room_view(space) for space in state.spaces if isinstance(space, RoomState)]
+def meeting_room_views(state: State, clock: Clock, can_book: bool) -> list[SpaceView]:
+    return [
+        room_view(space, state.date, clock, can_book)
+        for space in state.spaces
+        if isinstance(space, RoomState)
+    ]
 
 
 def overview_cards(layout: Layout, state: State, date: dt.date) -> list[CardView]:
@@ -237,11 +338,18 @@ def overview_cards(layout: Layout, state: State, date: dt.date) -> list[CardView
         )
     rooms = [space for space in state.spaces if isinstance(space, RoomState)]
     free_rooms = sum(1 for room in rooms if room.state is SpaceState.FREE)
+    partly = sum(1 for room in rooms if room.state is SpaceState.PARTLY_BOOKED)
+    mine = sum(1 for room in rooms if room.state is SpaceState.MINE)
+    free_text = f"{free_rooms} of {len(rooms)} free"
+    if mine:
+        free_text = f"{free_text}, you hold a Slot"
+    elif partly:
+        free_text = f"{free_text}, {partly} partly booked"
     cards.append(
         CardView(
             name=layout.meeting_rooms.name,
-            address=f"/meeting-rooms{query}",
-            free_text=f"{free_rooms} of {len(rooms)} free",
+            address=f"{MEETING_ROOMS_ADDRESS}{query}",
+            free_text=free_text,
         )
     )
     return cards
@@ -260,7 +368,9 @@ def refusal_view(
             f"Back to {area.name}",
             status,
         )
-    if refusal.reason is Reason.ALREADY_BOOKED_THAT_DAY and refusal.existing is not None:
+    if refusal.reason is Reason.ALREADY_BOOKED_THAT_DAY and isinstance(
+        refusal.existing, DeskBooking
+    ):
         held = find_desk(layout, refusal.existing.desk_id)
         held_area, held_desk = held if held is not None else (area, desk)
         return RefusalView(

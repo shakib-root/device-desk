@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from devicedesk.booking import (
+    Booking,
     Bookings,
     BookingStatus,
     Canceller,
@@ -95,7 +96,7 @@ def desk_state(
     )
 
 
-def listed(bookings: Bookings, actor: Actor, clock: Clock = SUNDAY_NOON) -> tuple[DeskBooking, ...]:
+def listed(bookings: Bookings, actor: Actor, clock: Clock = SUNDAY_NOON) -> tuple[Booking, ...]:
     result = bookings.list_bookings(actor, clock)
     assert not isinstance(result, Refusal), result
     return result

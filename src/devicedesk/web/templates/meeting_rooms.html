@@ -6,9 +6,29 @@
 {% for space in spaces %}
 <section class="timeline" aria-labelledby="timeline-{{ space.id }}">
   <h2 id="timeline-{{ space.id }}">{% if spaces|length > 1 %}{{ space.label }} timeline{% else %}Timeline{% endif %}</h2>
+  {% if space.room_form %}
+  {% set form = space.room_form %}
+  <form class="room-form" method="get" action="{{ form.action }}">
+    <input type="hidden" name="date" value="{{ form.date }}">
+    <label for="start-{{ space.id }}">Start</label>
+    <select id="start-{{ space.id }}" name="start">
+      {% for option in form.start_options %}<option value="{{ option }}"{% if option == form.default_start %} selected{% endif %}>{{ option }}</option>{% endfor %}
+    </select>
+    <label for="end-{{ space.id }}">End</label>
+    <select id="end-{{ space.id }}" name="end">
+      {% for option in form.end_options %}<option value="{{ option }}"{% if option == form.default_end %} selected{% endif %}>{{ option }}</option>{% endfor %}
+    </select>
+    <button type="submit">Book these Slots</button>
+    <span class="form-hint">Up to 2 hours, in 30-minute Slots.</span>
+  </form>
+  {% endif %}
   <ol class="slots">
     {% for slot in space.slots %}
-    <li class="slot"><span class="slot-times">{{ slot.times }}</span> <span class="slot-state">{{ slot.state_text }}</span></li>
+    <li class="slot slot-{{ slot.state }}" data-slot="{{ slot.start }}" data-slot-state="{{ slot.state }}" aria-label="{{ slot.accessible_name }}">
+      <span class="slot-times">{{ slot.times }}</span>
+      <span class="slot-state">{{ slot.visible_state_text }}</span>
+      {% if slot.owner_initials %}<span class="owner" tabindex="0" title="{{ slot.owner_name }}" data-name="{{ slot.owner_name }}">{{ slot.owner_initials }}</span>{% endif %}
+    </li>
     {% endfor %}
   </ol>
 </section>

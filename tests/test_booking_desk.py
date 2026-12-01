@@ -466,7 +466,7 @@ class DeskStateMachine(RuleBasedStateMachine):
             assert isinstance(result, Refusal), result
             assert result.reason is expected, (result, expected)
             if expected is Reason.ALREADY_BOOKED_THAT_DAY:
-                assert result.existing is not None
+                assert isinstance(result.existing, DeskBooking)
                 assert result.existing.owner_id == owner
                 assert result.existing.date == date
                 assert result.existing.desk_id == self.days[owner, date]

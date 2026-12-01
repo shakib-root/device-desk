@@ -375,11 +375,64 @@ select {
 
 .slot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-height: var(--target);
   padding: 0.5rem 0.75rem;
   background: var(--card);
   border: 1px solid var(--line);
+  border-left-width: 6px;
   border-radius: 6px;
+}
+
+.slot-free {
+  border-left-color: var(--free);
+}
+
+.slot-mine {
+  border-left-color: var(--mine);
+}
+
+.slot-taken {
+  border-left-color: var(--taken);
+}
+
+.slot-mine .slot-state {
+  color: var(--mine);
+  font-weight: 700;
+}
+
+.slot-state {
+  color: var(--muted);
+}
+
+.space-partly_booked {
+  border-left-color: var(--taken);
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.room-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+
+.room-form select,
+.room-form button {
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 0 0.75rem;
+  font: inherit;
+}
+
+.form-hint,
+.note {
+  color: var(--muted);
 }
 
 .login-form {

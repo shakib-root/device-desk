@@ -14,12 +14,12 @@
   "readonly": false,
   "spaces": [
     {"id": "a1-d1", "kind": "desk", "area": "hall", "label": "Desk 1", "state": "free", "owner": null},
-    {"id": "mr1", "kind": "room", "label": "Meeting Room", "capacity": 8, "state": "free", "slots": [{"start": "09:00", "end": "09:30", "state": "free"}]}
+    {"id": "mr1", "kind": "room", "label": "Meeting Room", "capacity": 8, "state": "partly_booked", "slots": [{"start": "09:00", "end": "09:30", "state": "free", "owner": null}, {"start": "10:00", "end": "10:30", "state": "taken", "owner": {"initials": "RK", "name": "Rahim Khan"}}]}
   ]
 }
 ```
 
-States: `free`, `mine`, `taken` (with `owner` initials and name), `partly_booked` (rooms only), `blocked`. Desks are `mine` or `taken` once booked (see [desk-booking.md](desk-booking.md)); `mine` has `owner: null`, `taken` has `{"initials": "RK", "name": "Rahim Khan"}`. Rooms stay `free` until Room Bookings arrive, and `blocked` until Blocks.
+States: `free`, `mine`, `taken` (with `owner` initials and name), `partly_booked` (rooms only), `blocked`. Desks are `mine` or `taken` once booked (see [desk-booking.md](desk-booking.md)); `mine` has `owner: null`, `taken` has `{"initials": "RK", "name": "Rahim Khan"}`. A room's Slots follow the same rule. The room itself is `mine` when the viewer holds any Slot, `taken` when every Slot is held by others, `partly_booked` when some are, else `free` (see [room-booking.md](room-booking.md)). `blocked` arrives with Blocks.
 
 ## CLI
 

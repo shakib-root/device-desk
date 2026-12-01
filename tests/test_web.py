@@ -293,7 +293,7 @@ def test_state_endpoint_returns_the_agreed_shape(member: TestClient) -> None:
     room = payload["spaces"][-1]
     assert room["capacity"] == 8
     assert len(room["slots"]) == 18
-    assert room["slots"][0] == {"start": "09:00", "end": "09:30", "state": "free"}
+    assert room["slots"][0] == {"start": "09:00", "end": "09:30", "state": "free", "owner": None}
 
 
 def test_state_endpoint_defaults_to_today(member: TestClient) -> None:
@@ -377,7 +377,7 @@ def test_dates_where_booking_is_impossible_offer_no_book_control(member: TestCli
 
 
 def test_the_meeting_room_offers_no_desk_booking(member: TestClient) -> None:
-    assert "/book" not in member.get("/meeting-rooms", params={"date": MONDAY}).text
+    assert "/desks/" not in member.get("/meeting-rooms", params={"date": MONDAY}).text
 
 
 def test_the_confirmation_page_names_the_desk_and_the_date(member: TestClient) -> None:

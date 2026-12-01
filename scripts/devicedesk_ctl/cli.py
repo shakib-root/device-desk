@@ -1,6 +1,7 @@
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ DESCRIPTION = (
     "Prints JSON by default; add --human for people."
 )
 DATE_EXAMPLE = invoke("goto", "floor-plan", "--date", "2026-12-01")
+CLOCK_TIME = re.compile(r"\d{2}:\d{2}")
 
 
 class CtlParser(argparse.ArgumentParser):
@@ -33,6 +35,15 @@ def iso_date(text: str) -> str:
         raise argparse.ArgumentTypeError(
             f"'{text}' isn't a date: write it as YYYY-MM-DD, for example 2026-12-01"
         ) from None
+
+
+def clock_time(text: str) -> str:
+    if CLOCK_TIME.fullmatch(text):
+        try:
+            return dt.time.fromisoformat(text).strftime("%H:%M")
+        except ValueError:
+            pass
+    raise argparse.ArgumentTypeError(f"'{text}' isn't a time: write it as HH:MM, for example 10:30")
 
 
 def positive_number(text: str) -> int:
@@ -90,9 +101,18 @@ def _goto(parser: argparse.ArgumentParser) -> None:
 
 
 def _book(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("kind", choices=("desk",), help="what to book (rooms arrive later)")
-    parser.add_argument("space_id", help="the Desk id, e.g. a1-d3 (the state command lists them)")
+    parser.add_argument("kind", choices=("desk", "room"), help="what to book")
+    parser.add_argument(
+        "space_id",
+        help="the Desk or Meeting Room id, e.g. a1-d3 or mr1 (the state command lists them)",
+    )
     parser.add_argument("--date", type=iso_date, required=True, help="the day, YYYY-MM-DD")
+    parser.add_argument(
+        "--start", type=clock_time, help="rooms only: when the booking starts, HH:MM, e.g. 10:00"
+    )
+    parser.add_argument(
+        "--end", type=clock_time, help="rooms only: when the booking ends, HH:MM, e.g. 11:30"
+    )
     _url(parser)
 
 
@@ -168,7 +188,13 @@ COMMANDS = (
     Command("reset", "restart the app on an empty database", True, _reset, commands.reset),
     Command("login", "sign in through test login", True, _login, commands.login),
     Command("goto", "open floor-plan, my-bookings or admin", True, _goto, commands.goto),
-    Command("book", "book a Desk as the signed-in Member", True, _book, commands.book),
+    Command(
+        "book",
+        "book a Desk, or the Meeting Room, as the signed-in Member",
+        True,
+        _book,
+        commands.book,
+    ),
     Command("cancel", "cancel one of your Bookings", True, _cancel, commands.cancel),
     Command("state", "print the State of every Space as JSON", True, _state, commands.state),
     Command(

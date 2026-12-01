@@ -8,18 +8,24 @@ from pathlib import Path
 from devicedesk.booking._clock import Clock, in_booking_window, local_today
 from devicedesk.booking._records import (
     SMOKE_PRINCIPAL_ID,
+    Booking,
     BookingStatus,
     Canceller,
     DeskBooking,
+    RoomBooking,
 )
+from devicedesk.booking._rooms import held_rooms, room_conflict, room_state
+from devicedesk.booking._rows import booking_from_row
 from devicedesk.booking._schema import connect, migrate
+from devicedesk.booking._slots import (
+    MAX_SLOTS_PER_BOOKING,
+    SlotRange,
+)
 from devicedesk.booking._state import (
     DeskState,
     Owner,
     Reason,
     Refusal,
-    RoomState,
-    SlotState,
     SpaceState,
     State,
     initials_of,
@@ -29,24 +35,6 @@ from devicedesk.layout import Layout
 
 FRIDAY = 4
 SATURDAY = 5
-FIRST_SLOT_START = dt.time(9, 0)
-LAST_SLOT_END = dt.time(18, 0)
-SLOT_LENGTH = dt.timedelta(minutes=30)
-ANY_DATE = dt.date(2000, 1, 1)
-
-
-def _slot_times() -> tuple[tuple[dt.time, dt.time], ...]:
-    slots: list[tuple[dt.time, dt.time]] = []
-    start = dt.datetime.combine(ANY_DATE, FIRST_SLOT_START)
-    last_end = dt.datetime.combine(ANY_DATE, LAST_SLOT_END)
-    while start < last_end:
-        end = start + SLOT_LENGTH
-        slots.append((start.time(), end.time()))
-        start = end
-    return tuple(slots)
-
-
-SLOT_TIMES = _slot_times()
 
 
 def is_work_day(date: dt.date) -> bool:
@@ -57,29 +45,28 @@ def _owner_id(actor: Actor) -> str:
     return SMOKE_PRINCIPAL_ID if isinstance(actor, SmokePrincipal) else actor.id
 
 
-def _desk_booking(row: tuple[int, str, str, str, str, str | None]) -> DeskBooking:
-    identifier, owner_id, desk_id, local_date, status, cancelled_by = row
-    return DeskBooking(
-        id=identifier,
-        owner_id=owner_id,
-        desk_id=desk_id,
-        date=dt.date.fromisoformat(local_date),
-        status=BookingStatus(status),
-        cancelled_by=None if cancelled_by is None else Canceller(cancelled_by),
-    )
+def _newest_first(booking: Booking) -> tuple[dt.datetime, int]:
+    return booking.begins_at, booking.id
 
 
-def _newest_first(booking: DeskBooking) -> tuple[dt.date, int]:
-    return booking.date, booking.id
-
-
-def _find_booking(connection: sqlite3.Connection, booking_id: int) -> DeskBooking | None:
+def _find_booking(connection: sqlite3.Connection, booking_id: int) -> Booking | None:
     row = connection.execute(
-        "SELECT id, owner_id, space_id, local_date, status, cancelled_by FROM bookings "
-        "WHERE kind = 'desk' AND id = ?",
+        "SELECT id, kind, owner_id, space_id, local_date, starts_at, ends_at, status, "
+        "cancelled_by FROM bookings WHERE id = ?",
         (booking_id,),
     ).fetchone()
-    return None if row is None else _desk_booking(row)
+    return None if row is None else booking_from_row(row)
+
+
+def _record_member(connection: sqlite3.Connection, actor: Actor, now: str) -> None:
+    if isinstance(actor, SmokePrincipal):
+        return
+    connection.execute(
+        "INSERT INTO members (id, email, display_name, last_seen) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT (id) DO UPDATE SET email = excluded.email, "
+        "display_name = excluded.display_name, last_seen = excluded.last_seen",
+        (actor.id, actor.email, actor.name, now),
+    )
 
 
 class Bookings:
@@ -87,6 +74,7 @@ class Bookings:
         self._database = database
         self._layout = layout
         self._desk_ids = frozenset(desk.id for area in layout.areas for desk in area.desks)
+        self._room_ids = frozenset(room.id for room in layout.meeting_rooms.rooms)
         self._smoke_desk_id = layout.smoke_test_desk.id
         migrate(database)
 
@@ -99,14 +87,10 @@ class Bookings:
             for area in self._layout.areas
             for desk in area.desks
         )
+        with closing(connect(self._database)) as connection:
+            held_slots = held_rooms(connection, date)
         rooms = tuple(
-            RoomState(
-                id=room.id,
-                label=room.label,
-                capacity=room.capacity,
-                state=SpaceState.FREE,
-                slots=tuple(SlotState(start, end, SpaceState.FREE) for start, end in SLOT_TIMES),
-            )
+            room_state(room, actor.id, date, held_slots)
             for room in self._layout.meeting_rooms.rooms
         )
         return State(
@@ -134,13 +118,7 @@ class Bookings:
             conflict = _conflict(connection, owner_id, desk_id, date)
             if conflict is not None:
                 return conflict
-            if not isinstance(actor, SmokePrincipal):
-                connection.execute(
-                    "INSERT INTO members (id, email, display_name, last_seen) VALUES (?, ?, ?, ?) "
-                    "ON CONFLICT (id) DO UPDATE SET email = excluded.email, "
-                    "display_name = excluded.display_name, last_seen = excluded.last_seen",
-                    (actor.id, actor.email, actor.name, now),
-                )
+            _record_member(connection, actor, now)
             cursor = connection.execute(
                 "INSERT INTO bookings (kind, space_id, owner_id, local_date, status, created_at) "
                 "VALUES ('desk', ?, ?, ?, 'active', ?)",
@@ -157,14 +135,65 @@ class Bookings:
             status=BookingStatus.ACTIVE,
         )
 
-    def check_cancellation(
-        self, actor: Actor, booking_id: int, clock: Clock
-    ) -> DeskBooking | Refusal:
+    def check_room_booking(
+        self, actor: Actor, room_id: str, date: dt.date, slots: SlotRange, clock: Clock
+    ) -> Refusal | None:
+        refusal = self._room_refusal_before_reading_bookings(
+            actor, room_id, date, slots, clock=clock
+        )
+        if refusal is not None:
+            return refusal
+        starts_at, ends_at = slots.instants(date)
+        with closing(connect(self._database)) as connection:
+            return room_conflict(connection, _owner_id(actor), room_id, starts_at, ends_at)
+
+    def book_room(
+        self, actor: Actor, room_id: str, date: dt.date, slots: SlotRange, clock: Clock
+    ) -> RoomBooking | Refusal:
+        refusal = self._room_refusal_before_reading_bookings(
+            actor, room_id, date, slots, clock=clock
+        )
+        if refusal is not None:
+            return refusal
+        owner_id = _owner_id(actor)
+        starts_at, ends_at = slots.instants(date)
+        now = clock().astimezone(dt.UTC).isoformat()
+        with self._write_transaction() as connection:
+            conflict = room_conflict(connection, owner_id, room_id, starts_at, ends_at)
+            if conflict is not None:
+                return conflict
+            _record_member(connection, actor, now)
+            cursor = connection.execute(
+                "INSERT INTO bookings (kind, space_id, owner_id, local_date, starts_at, "
+                "ends_at, status, created_at) VALUES ('room', ?, ?, ?, ?, ?, 'active', ?)",
+                (
+                    room_id,
+                    owner_id,
+                    date.isoformat(),
+                    starts_at.isoformat(),
+                    ends_at.isoformat(),
+                    now,
+                ),
+            )
+            identifier = cursor.lastrowid
+        if identifier is None:
+            raise RuntimeError("SQLite didn't report the new Booking's id.")
+        return RoomBooking(
+            id=identifier,
+            owner_id=owner_id,
+            room_id=room_id,
+            date=date,
+            starts_at=starts_at,
+            ends_at=ends_at,
+            status=BookingStatus.ACTIVE,
+        )
+
+    def check_cancellation(self, actor: Actor, booking_id: int, clock: Clock) -> Booking | Refusal:
         local_today(clock)
         with closing(connect(self._database)) as connection:
             return self._cancellable(actor, _find_booking(connection, booking_id), clock)
 
-    def cancel(self, actor: Actor, booking_id: int, clock: Clock) -> DeskBooking | Refusal:
+    def cancel(self, actor: Actor, booking_id: int, clock: Clock) -> Booking | Refusal:
         local_today(clock)
         now = clock().astimezone(dt.UTC).isoformat()
         with self._write_transaction() as connection:
@@ -178,17 +207,17 @@ class Bookings:
             )
         return replace(allowed, status=BookingStatus.CANCELLED, cancelled_by=Canceller.OWNER)
 
-    def list_bookings(self, actor: Actor, clock: Clock) -> tuple[DeskBooking, ...] | Refusal:
+    def list_bookings(self, actor: Actor, clock: Clock) -> tuple[Booking, ...] | Refusal:
         if isinstance(actor, SmokePrincipal):
             return Refusal(Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE)
         local_today(clock)
         with closing(connect(self._database)) as connection:
             rows = connection.execute(
-                "SELECT id, owner_id, space_id, local_date, status, cancelled_by FROM bookings "
-                "WHERE kind = 'desk' AND owner_id = ?",
+                "SELECT id, kind, owner_id, space_id, local_date, starts_at, ends_at, status, "
+                "cancelled_by FROM bookings WHERE owner_id = ?",
                 (actor.id,),
             ).fetchall()
-        everything = [_desk_booking(row) for row in rows]
+        everything = [booking_from_row(row) for row in rows]
         upcoming = sorted(
             (booking for booking in everything if booking.is_upcoming(clock)), key=_newest_first
         )
@@ -200,11 +229,13 @@ class Bookings:
         return (*upcoming, *history)
 
     def _cancellable(
-        self, actor: Actor, booking: DeskBooking | None, clock: Clock
-    ) -> DeskBooking | Refusal:
+        self, actor: Actor, booking: Booking | None, clock: Clock
+    ) -> Booking | Refusal:
         if booking is None:
             return Refusal(Reason.UNKNOWN_BOOKING)
-        if isinstance(actor, SmokePrincipal) and booking.desk_id != self._smoke_desk_id:
+        if isinstance(actor, SmokePrincipal) and not (
+            isinstance(booking, DeskBooking) and booking.desk_id == self._smoke_desk_id
+        ):
             return Refusal(Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE)
         if booking.owner_id != _owner_id(actor):
             return Refusal(Reason.NOT_OWNER)
@@ -227,6 +258,17 @@ class Bookings:
         if not is_work_day(date):
             return Refusal(Reason.NOT_WORK_DAY)
         return None
+
+    def _room_refusal_before_reading_bookings(
+        self, actor: Actor, room_id: str, date: dt.date, slots: SlotRange, *, clock: Clock
+    ) -> Refusal | None:
+        if isinstance(actor, SmokePrincipal):
+            return Refusal(Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE)
+        if room_id not in self._room_ids:
+            return Refusal(Reason.UNKNOWN_SPACE)
+        if not slots.is_valid:
+            return Refusal(Reason.INVALID_SLOTS)
+        return _room_time_refusal(date, slots, clock)
 
     def _held_desks(self, date: dt.date) -> dict[str, tuple[str, str]]:
         with closing(connect(self._database)) as connection:
@@ -266,16 +308,29 @@ class Bookings:
             connection.close()
 
 
+def _room_time_refusal(date: dt.date, slots: SlotRange, clock: Clock) -> Refusal | None:
+    if not in_booking_window(date, clock):
+        return Refusal(Reason.OUTSIDE_WINDOW)
+    if not is_work_day(date):
+        return Refusal(Reason.NOT_WORK_DAY)
+    if slots.count > MAX_SLOTS_PER_BOOKING:
+        return Refusal(Reason.TOO_LONG)
+    if clock() >= slots.first_slot_ends_at(date):
+        return Refusal(Reason.SLOT_ENDED)
+    return None
+
+
 def _conflict(
     connection: sqlite3.Connection, owner_id: str, desk_id: str, date: dt.date
 ) -> Refusal | None:
     own = connection.execute(
-        "SELECT id, owner_id, space_id, local_date, status, cancelled_by FROM bookings "
+        "SELECT id, kind, owner_id, space_id, local_date, starts_at, ends_at, status, "
+        "cancelled_by FROM bookings "
         "WHERE kind = 'desk' AND status = 'active' AND owner_id = ? AND local_date = ?",
         (owner_id, date.isoformat()),
     ).fetchone()
     if own is not None:
-        return Refusal(Reason.ALREADY_BOOKED_THAT_DAY, _desk_booking(own))
+        return Refusal(Reason.ALREADY_BOOKED_THAT_DAY, booking_from_row(own))
     taken = connection.execute(
         "SELECT 1 FROM bookings "
         "WHERE kind = 'desk' AND status = 'active' AND space_id = ? AND local_date = ?",

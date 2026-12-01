@@ -273,20 +273,23 @@ def _text_of(markup: str) -> str:
     return " ".join(html.unescape(TAG.sub("", markup)).split())
 
 
-def _preview_booking(workspace: Workspace, target: str, desk_id: str, date: str) -> Result:
-    base = target.split("/desks/", maxsplit=1)[0]
+def _fetch_page(workspace: Workspace, target: str, base: str) -> tuple[int, str]:
     with sync_playwright() as playwright:
         context = playwright.request.new_context(
             storage_state=workspace.session_file if workspace.session_file.exists() else None
         )
         try:
             response = context.get(target, max_redirects=0)
-            status = response.status
-            body = response.text()
+            return response.status, response.text()
         except PlaywrightError as error:
             raise _unreachable(base, error) from error
         finally:
             context.dispose()
+
+
+def _preview_booking(workspace: Workspace, target: str, desk_id: str, date: str) -> Result:
+    base = target.split("/desks/", maxsplit=1)[0]
+    status, body = _fetch_page(workspace, target, base)
     if status in REDIRECT_STATUSES:
         raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
     if status == 404:
@@ -306,9 +309,100 @@ def _preview_booking(workspace: Workspace, target: str, desk_id: str, date: str)
     )
 
 
+def _room_error(message: str, date: str) -> CtlError:
+    return CtlError(message, invoke("state", "--date", date))
+
+
+def _preview_room_booking(
+    workspace: Workspace, target: str, room_id: str, date: str, when: str
+) -> Result:
+    base = target.split("/rooms/", maxsplit=1)[0]
+    status, body = _fetch_page(workspace, target, base)
+    if status in REDIRECT_STATUSES:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    if status == 404:
+        raise CtlError(
+            f"The app has no Meeting Room '{room_id}'. List the ids with state.", invoke("state")
+        )
+    found = REFUSAL.search(body)
+    if found is not None:
+        raise _room_error(_text_of(found.group("message")), date)
+    if status >= 400:
+        raise CtlError(
+            f"The booking page answered HTTP {status}.", invoke("server-log", "--tail", "20")
+        )
+    return dry_run(
+        f"book would book {room_id} for {when}.",
+        [f"open {target}", f"press Confirm booking for {room_id} on {when}"],
+    )
+
+
+def _raise_if_room_refused(page: Page, status: int, room_id: str, date: str) -> None:
+    if urlsplit(page.url).path == SIGN_IN_PATH:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    refusal = page.locator("[data-refusal]")
+    if refusal.count():
+        raise _room_error(_text_of(refusal.first.inner_text()), date)
+    if status == 404:
+        raise CtlError(
+            f"The app has no Meeting Room '{room_id}'. List the ids with state.", invoke("state")
+        )
+    if status >= 400:
+        raise CtlError(
+            f"The booking page answered HTTP {status}.", invoke("server-log", "--tail", "20")
+        )
+
+
+def _book_room(workspace: Workspace, args: Args) -> Result:
+    room_id = args.text("space_id")
+    date = args.text("date")
+    start = args.maybe("start")
+    end = args.maybe("end")
+    if start is None or end is None:
+        raise CtlError(
+            "Say when to book: add --start HH:MM and --end HH:MM "
+            "(30-minute Slots from 09:00 to 18:00, up to 2 hours).",
+            invoke("book", "room", room_id, "--date", date, "--start", "10:00", "--end", "11:00"),
+        )
+    base = server.target_url(workspace, args.maybe("url"))
+    when = f"{date} {start}-{end}"
+    target = f"{base}/rooms/{quote(room_id, safe='')}/book?date={date}&start={start}&end={end}"
+    if args.flag("dry_run"):
+        return _preview_room_booking(workspace, target, room_id, date, when)
+    with open_page(workspace, "book") as page:
+        try:
+            response = page.goto(target)
+        except PlaywrightError as error:
+            raise _unreachable(base, error) from error
+        settle(page)
+        _raise_if_room_refused(page, response.status if response else 0, room_id, date)
+        subject = _text_of(page.locator(".booking-subject").inner_text())
+        page.get_by_role("button", name=CONFIRM_BUTTON).click()
+        settle(page)
+        _raise_if_room_refused(page, 200, room_id, date)
+        final = page.url
+    write_json(workspace.page_file, {"url": final})
+    return {
+        "ok": True,
+        "summary": f"Booked: {subject}.",
+        "room": room_id,
+        "date": date,
+        "start": start,
+        "end": end,
+        "url": final,
+    }
+
+
 def book(workspace: Workspace, args: Args) -> Result:
     desk_id = args.text("space_id")
     date = args.text("date")
+    if args.text("kind") == "room":
+        return _book_room(workspace, args)
+    if args.maybe("start") or args.maybe("end"):
+        raise CtlError(
+            "--start and --end only apply to rooms, not Desks: a Desk is booked for the whole day.",
+            invoke("book", "desk", desk_id, "--date", date),
+        )
     base = server.target_url(workspace, args.maybe("url"))
     target = f"{base}/desks/{quote(desk_id, safe='')}/book?date={date}"
     if args.flag("dry_run"):
@@ -358,18 +452,7 @@ def _cancel_error(message: str) -> CtlError:
 
 def _preview_cancellation(workspace: Workspace, target: str, booking_id: int) -> Result:
     base = target.split("/bookings/", maxsplit=1)[0]
-    with sync_playwright() as playwright:
-        context = playwright.request.new_context(
-            storage_state=workspace.session_file if workspace.session_file.exists() else None
-        )
-        try:
-            response = context.get(target, max_redirects=0)
-            status = response.status
-            body = response.text()
-        except PlaywrightError as error:
-            raise _unreachable(base, error) from error
-        finally:
-            context.dispose()
+    status, body = _fetch_page(workspace, target, base)
     if status in REDIRECT_STATUSES:
         raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
     found = REFUSAL.search(body)

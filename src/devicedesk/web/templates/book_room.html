@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p class="booking-subject"><strong>{{ where }}</strong> on <strong>{{ when_text }}</strong></p>
+{% if refusal %}
+<p class="refusal" role="alert" data-refusal="{{ refusal.reason }}">{{ refusal.message }}</p>
+<p><a class="back-link" href="{{ refusal.link_address }}" data-refusal-link>{{ refusal.link_text }}</a></p>
+{% else %}
+<form class="confirm-form" method="post" action="/rooms/{{ room_id }}/book">
+  <input type="hidden" name="date" value="{{ date.isoformat() }}">
+  <input type="hidden" name="start" value="{{ start }}">
+  <input type="hidden" name="end" value="{{ end }}">
+  <button type="submit">Confirm booking</button>
+  <a class="back-link" href="{{ back_address }}">Cancel</a>
+</form>
+{% endif %}
+{% endblock %}
