@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "kind": "state",
+      "path": "state-2026-12-02.json",
+      "viewport": null,
+      "note": "Meeting Room before booking"
+    },
+    {
+      "kind": "screenshot",
+      "path": "room-booked-mine-desktop.png",
+      "viewport": "desktop",
+      "note": "Meeting Room timeline, 10:00-11:30 mine (Rahim)"
+    },
+    {
+      "kind": "screenshot",
+      "path": "room-booked-mine-phone.png",
+      "viewport": "phone",
+      "note": "Meeting Room timeline, 10:00-11:30 mine (Rahim)"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-02-2.json",
+      "viewport": null,
+      "note": "mr1 free to mine, Slots 10:00-11:30"
+    },
+    {
+      "kind": "state-diff",
+      "path": "state-diff-2026-12-02.json",
+      "viewport": null,
+      "note": "mr1 free to mine, Slots 10:00-11:30"
+    },
+    {
+      "kind": "screenshot",
+      "path": "room-other-member-desktop.png",
+      "viewport": "desktop",
+      "note": "Meeting Room timeline as Sara: Rahim 10:00-11:30 taken (RA), Sara 11:30-12:30 mine, back-to-back"
+    },
+    {
+      "kind": "screenshot",
+      "path": "room-other-member-phone.png",
+      "viewport": "phone",
+      "note": "Meeting Room timeline as Sara, phone"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-02-3.json",
+      "viewport": null,
+      "note": "Sara's view: mr1 mine, slots taken by Rahim"
+    }
+  ]
+}
