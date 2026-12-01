@@ -2,12 +2,11 @@
 
 ## Sub-features
 
-- **My bookings** (`/my-bookings`) lists the signed-in Member's Bookings: "Upcoming" first (soonest first), then "Past and cancelled" (newest first). A Desk Booking reads like "Hall, Desk 3" and "Wed 2 Dec, all day" (Asia/Dhaka). A Room Booking reads like "Meeting Room" and "Sun 29 Nov, 10:00–11:30" and sorts among Desk Bookings by its start. Statuses: Upcoming, Past, "Cancelled by you" (or "Cancelled by admin" once Admins can cancel).
-- **Cancelling** (Booking public interface: `check_cancellation`, `cancel`, `list_bookings`). The Owner can cancel until the Booking ends. A Desk Booking ends at midnight at the end of its Dhaka date, so today's Desk can be cancelled all day. A Room Booking ends at its last Slot's end; one that has already started can still be cancelled, and cancelling it frees all of it (the cancel page says so: "This Booking has already started"). Everyone else, Admins included for now, gets `not_owner`. Past Bookings have no Cancel control.
+- **My bookings** (`/my-bookings`) lists the signed-in Member's Bookings: "Upcoming" first (soonest first), then "Past and cancelled" (newest first). A Desk Booking reads like "Hall, Desk 3" and "Wed 2 Dec, all day" (Asia/Dhaka). A Room Booking reads like "Meeting Room" and "Sun 29 Nov, 10:00–11:30" and sorts among Desk Bookings by its start. Statuses: Upcoming, Past, "Cancelled by you" or "Cancelled by admin" (see [admin.md](admin.md)).
+- **Cancelling** (Booking public interface: `check_cancellation`, `cancel`, `list_bookings`). The Owner can cancel until the Booking ends. A Desk Booking ends at midnight at the end of its Dhaka date, so today's Desk can be cancelled all day. A Room Booking ends at its last Slot's end; one that has already started can still be cancelled, and cancelling it frees all of it (the cancel page says so: "This Booking has already started"). Everyone else gets `not_owner`, except an Admin, who can cancel any Member's Booking ([admin.md](admin.md)). Past Bookings have no Cancel control.
 - A cancelled Booking stays in history. Its Desk is free on the next State read for everyone, and anyone can book it straight away.
 - Typed refusals: `not_owner` (403), `unknown_booking` (404), `already_cancelled` (409), `booking_ended` (409), `smoke_principal_out_of_scope` (403; the Smoke Principal can cancel only its own Smoke-test Desk Booking and can't list Bookings).
 - Room Bookings are made as in [room-booking.md](room-booking.md); every rule here applies to them too.
-- Not built yet: Admin cancelling.
 
 ## User path
 

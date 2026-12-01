@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from devicedesk.booking import Bookings, Clock, Reason, Refusal
 from devicedesk.identity import Admin, Member
 from devicedesk.layout import Layout
+from devicedesk.web._own_bookings import asks_for_someone_else, refuse_booking_for_someone_else
 from devicedesk.web._views import area_address, date_label, find_desk, refusal_view
 
 type CurrentActor = Callable[[Request], Member | Admin | None]
@@ -62,12 +63,14 @@ def add_desk_booking_routes(
         return response
 
     @app.get("/desks/{desk_id}/book", response_class=HTMLResponse)
-    def confirm_desk_booking(
+    async def confirm_desk_booking(
         request: Request, desk_id: str, date: Annotated[dt.date, Query()]
     ) -> Response:
         actor = current_actor(request)
         if actor is None:
             return sign_in_redirect(request)
+        if await asks_for_someone_else(request):
+            return refuse_booking_for_someone_else(request, actor, render)
         refusal = bookings.check_desk_booking(actor, desk_id, date, clock)
         return confirmation_page(request, actor, desk_id, date, refusal)
 
@@ -76,6 +79,8 @@ def add_desk_booking_routes(
         actor = current_actor(request)
         if actor is None:
             return sign_in_redirect(request)
+        if await asks_for_someone_else(request):
+            return refuse_booking_for_someone_else(request, actor, render)
         date = await submitted_date(request)
         result = bookings.book_desk(actor, desk_id, date, clock)
         if isinstance(result, Refusal):

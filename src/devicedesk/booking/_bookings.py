@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from devicedesk.booking._clock import Clock, in_booking_window, local_today
+from devicedesk.booking._holds import DayHolds, day_holds, held_on
 from devicedesk.booking._records import (
     SMOKE_PRINCIPAL_ID,
     Booking,
@@ -30,7 +31,7 @@ from devicedesk.booking._state import (
     State,
     initials_of,
 )
-from devicedesk.identity import Actor, SmokePrincipal
+from devicedesk.identity import Actor, Admin, SmokePrincipal
 from devicedesk.layout import Layout
 
 FRIDAY = 4
@@ -43,6 +44,16 @@ def is_work_day(date: dt.date) -> bool:
 
 def _owner_id(actor: Actor) -> str:
     return SMOKE_PRINCIPAL_ID if isinstance(actor, SmokePrincipal) else actor.id
+
+
+def _may_cancel(actor: Actor, booking: Booking) -> bool:
+    if booking.owner_id == _owner_id(actor):
+        return True
+    return isinstance(actor, Admin) and booking.owner_id != SMOKE_PRINCIPAL_ID
+
+
+def _canceller(actor: Actor, booking: Booking) -> Canceller:
+    return Canceller.OWNER if booking.owner_id == _owner_id(actor) else Canceller.ADMIN
 
 
 def _newest_first(booking: Booking) -> tuple[dt.datetime, int]:
@@ -203,9 +214,21 @@ class Bookings:
             connection.execute(
                 "UPDATE bookings SET status = 'cancelled', cancelled_by = ?, cancelled_at = ? "
                 "WHERE id = ? AND status = 'active'",
-                (Canceller.OWNER.value, now, booking_id),
+                (_canceller(actor, allowed).value, now, booking_id),
             )
-        return replace(allowed, status=BookingStatus.CANCELLED, cancelled_by=Canceller.OWNER)
+        return replace(
+            allowed, status=BookingStatus.CANCELLED, cancelled_by=_canceller(actor, allowed)
+        )
+
+    def holds_on(self, actor: Actor, date: dt.date, clock: Clock) -> DayHolds | Refusal:
+        if isinstance(actor, SmokePrincipal):
+            return Refusal(Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE)
+        if not isinstance(actor, Admin):
+            return Refusal(Reason.NOT_ADMIN)
+        local_today(clock)
+        with closing(connect(self._database)) as connection:
+            held = held_on(connection, date, clock)
+        return day_holds(self._layout, date, held)
 
     def list_bookings(self, actor: Actor, clock: Clock) -> tuple[Booking, ...] | Refusal:
         if isinstance(actor, SmokePrincipal):
@@ -237,7 +260,7 @@ class Bookings:
             isinstance(booking, DeskBooking) and booking.desk_id == self._smoke_desk_id
         ):
             return Refusal(Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE)
-        if booking.owner_id != _owner_id(actor):
+        if not _may_cancel(actor, booking):
             return Refusal(Reason.NOT_OWNER)
         if booking.status is BookingStatus.CANCELLED:
             return Refusal(Reason.ALREADY_CANCELLED)

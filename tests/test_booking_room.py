@@ -14,6 +14,7 @@ from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, ru
 from devicedesk.booking import (
     DHAKA,
     SLOT_COUNT,
+    SMOKE_PRINCIPAL_ID,
     Bookings,
     BookingStatus,
     Canceller,
@@ -650,7 +651,11 @@ class RoomStateMachine(RuleBasedStateMachine):
         ends_at = at(date.year, date.month, date.day, 9) + dt.timedelta(minutes=30 * (end + 1))
         checks = (
             (isinstance(actor, SmokePrincipal), Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE),
-            (made_owner != owner, Reason.NOT_OWNER),
+            (
+                made_owner != owner
+                and not (isinstance(actor, Admin) and made_owner != SMOKE_PRINCIPAL_ID),
+                Reason.NOT_OWNER,
+            ),
             (booking_id in self.cancelled, Reason.ALREADY_CANCELLED),
             (self.now >= ends_at, Reason.BOOKING_ENDED),
         )

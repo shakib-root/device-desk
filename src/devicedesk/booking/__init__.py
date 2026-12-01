@@ -8,6 +8,7 @@ from devicedesk.booking._clock import (
     local_today,
     system_clock,
 )
+from devicedesk.booking._holds import DayHolds, Hold, SpaceHolds
 from devicedesk.booking._records import (
     SMOKE_PRINCIPAL_ID,
     Booking,
@@ -46,8 +47,10 @@ __all__ = [
     "Bookings",
     "Canceller",
     "Clock",
+    "DayHolds",
     "DeskBooking",
     "DeskState",
+    "Hold",
     "Owner",
     "Reason",
     "Refusal",
@@ -55,6 +58,7 @@ __all__ = [
     "RoomState",
     "SlotRange",
     "SlotState",
+    "SpaceHolds",
     "SpaceState",
     "State",
     "booking_window",

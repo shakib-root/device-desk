@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from devicedesk.booking import Bookings, Clock, Reason, Refusal
 from devicedesk.identity import Admin, Member
 from devicedesk.layout import Layout, MeetingRoom
+from devicedesk.web._own_bookings import asks_for_someone_else, refuse_booking_for_someone_else
 from devicedesk.web._room_views import (
     parse_slots,
     room_refusal_view,
@@ -84,7 +85,7 @@ def add_room_booking_routes(
         return response
 
     @app.get("/rooms/{room_id}/book", response_class=HTMLResponse)
-    def confirm_room_booking(
+    async def confirm_room_booking(
         request: Request,
         room_id: str,
         date: Annotated[dt.date, Query()],
@@ -94,6 +95,8 @@ def add_room_booking_routes(
         actor = current_actor(request)
         if actor is None:
             return sign_in_redirect(request)
+        if await asks_for_someone_else(request):
+            return refuse_booking_for_someone_else(request, actor, render)
         room = known_room(room_id)
         return confirmation_page(
             request, actor, room, (date, start, end), check(actor, room, date, start, end)
@@ -104,6 +107,8 @@ def add_room_booking_routes(
         actor = current_actor(request)
         if actor is None:
             return sign_in_redirect(request)
+        if await asks_for_someone_else(request):
+            return refuse_booking_for_someone_else(request, actor, render)
         room = known_room(room_id)
         fields = await submitted_booking(request)
         date, start, end = fields

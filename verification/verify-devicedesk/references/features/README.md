@@ -12,5 +12,6 @@ One file per feature that exists. Each lists sub-features, the user path, the `d
 | Desk booking | [desk-booking.md](desk-booking.md) | `booking`, `web/_desk_routes.py`, `scripts/devicedesk_ctl` |
 | Room booking | [room-booking.md](room-booking.md) | `booking`, `web/_room_routes.py`, `scripts/devicedesk_ctl` |
 | My bookings and cancelling | [my-bookings.md](my-bookings.md) | `booking`, `web/_booking_routes.py`, `scripts/devicedesk_ctl` |
+| Admin view and admin cancel | [admin.md](admin.md) | `booking`, `web/_admin_routes.py`, `web/_own_bookings.py`, `scripts/devicedesk_ctl` |
 
-Not features yet, so no file: Blocks and the admin view. The `ops` package is empty.
+Not features yet, so no file: Blocks. The `ops` package is empty.

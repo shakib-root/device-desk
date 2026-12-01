@@ -483,9 +483,9 @@ class DeskStateMachine(RuleBasedStateMachine):
             assert isinstance(result, DeskBooking), result
             assert result.status is BookingStatus.CANCELLED
             assert result.id == booking_id
-            _, desk_id, date = self.made[booking_id]
+            made_owner, desk_id, date = self.made[booking_id]
             del self.holders[desk_id, date]
-            del self.days[owner, date]
+            del self.days[made_owner, date]
             self.ended_by_cancelling.add(booking_id)
             self.the_cancelled_desk_is_free_for_everyone_now(desk_id, date)
         else:
@@ -516,7 +516,11 @@ class DeskStateMachine(RuleBasedStateMachine):
                 isinstance(actor, SmokePrincipal) and desk_id != self.layout.smoke_test_desk.id,
                 Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE,
             ),
-            (made_owner != owner, Reason.NOT_OWNER),
+            (
+                made_owner != owner
+                and not (isinstance(actor, Admin) and made_owner != SMOKE_PRINCIPAL_ID),
+                Reason.NOT_OWNER,
+            ),
             (booking_id in self.ended_by_cancelling, Reason.ALREADY_CANCELLED),
             (date < self.today(), Reason.BOOKING_ENDED),
         )

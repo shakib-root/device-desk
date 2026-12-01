@@ -35,8 +35,11 @@ AREA_PATHS = {
     "meeting-rooms": "/meeting-rooms",
 }
 PAGES = ("floor-plan", "my-bookings", "admin")
-PAGE_PATHS = {"my-bookings": "/my-bookings", "admin": "/admin"}
+ADMIN_PATH = "/admin"
+PAGE_PATHS = {"my-bookings": "/my-bookings", "admin": ADMIN_PATH}
 SIGN_IN_PATH = "/login"
+ADMIN_CANCELLED_TEXT = "Cancelled by admin"
+FORBIDDEN = 403
 SIGN_IN_NEXT = invoke("login", "--as", "member")
 SCREENSHOT_EXAMPLE = invoke("screenshot", "floor-plan.png", "--viewport", "desktop")
 DEFAULT_TAIL = 50
@@ -226,12 +229,17 @@ def goto(workspace: Workspace, args: Args) -> Result:
         title = page.title()
         status = response.status if response else 0
         listed = _read_bookings(page) if page_name == "my-bookings" and status < 400 else None
+        holds = _read_holds(page) if page_name == "admin" and status < 400 else None
     if urlsplit(final).path == SIGN_IN_PATH:
         raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    if page_name == "admin" and status == FORBIDDEN:
+        raise CtlError(
+            "Only Admins can open admin, and you are signed in as a Member.",
+            invoke("login", "--as", "admin"),
+        )
     if status >= 400:
         raise CtlError(
-            f"{page_name} answered HTTP {status} at {target}. admin arrives in a later ticket.",
-            invoke("goto", "floor-plan"),
+            f"{page_name} answered HTTP {status} at {target}.", invoke("goto", "floor-plan")
         )
     write_json(workspace.page_file, {"url": final})
     result: Result = {
@@ -243,6 +251,8 @@ def goto(workspace: Workspace, args: Args) -> Result:
     }
     if listed is not None:
         result["bookings"] = listed
+    if holds is not None:
+        result["holds"] = holds
     return result
 
 
@@ -257,6 +267,21 @@ def _read_bookings(page: Page) -> list[jsonv.JSON]:
                 "when": item.locator(".booking-when").inner_text(),
                 "status": item.get_attribute("data-booking-status") or "",
                 "status_text": item.locator(".booking-status").inner_text(),
+                "can_cancel": item.locator("[data-cancel-link]").count() > 0,
+            }
+        )
+    return found
+
+
+def _read_holds(page: Page) -> list[jsonv.JSON]:
+    found: list[jsonv.JSON] = []
+    for item in page.locator("[data-hold-booking-id]").all():
+        found.append(
+            {
+                "booking_id": int(item.get_attribute("data-hold-booking-id") or "0"),
+                "space": item.get_attribute("data-space-id") or "",
+                "owner": item.get_attribute("data-owner") or "",
+                "times": item.locator(".hold-times").inner_text(),
                 "can_cancel": item.locator("[data-cancel-link]").count() > 0,
             }
         )
@@ -504,6 +529,12 @@ def cancel(workspace: Workspace, args: Args) -> Result:
         final = page.url
         entry = page.locator(f'li[data-booking-id="{booking_id}"] .booking-status')
         outcome = entry.inner_text() if entry.count() else ""
+        gone_from_admin_page = (
+            urlsplit(final).path == ADMIN_PATH
+            and not page.locator(f'[data-hold-booking-id="{booking_id}"]').count()
+        )
+        if gone_from_admin_page:
+            outcome = ADMIN_CANCELLED_TEXT
     write_json(workspace.page_file, {"url": final})
     return {
         "ok": True,

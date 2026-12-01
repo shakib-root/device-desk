@@ -653,13 +653,13 @@ def test_goto_before_signing_in_says_to_log_in(
 
 
 @needs_chromium
-def test_goto_a_page_that_does_not_exist_yet_says_so(
+def test_goto_admin_as_a_member_says_only_admins_can_and_how_to_sign_in_as_one(
     capsys: pytest.CaptureFixture[str], signed_in: Workspace
 ) -> None:
     code, result = call(capsys, signed_in, "goto", "admin")
     assert code == 1
-    assert "404" in jsonv.text(result["error"])
-    assert result["next"] == f"{INVOCATION} goto floor-plan"
+    assert "Only Admins" in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} login --as admin"
 
 
 @needs_chromium
@@ -1198,3 +1198,45 @@ def test_a_time_that_is_not_hh_mm_is_refused_with_an_example(
     code, result = book_room_at(capsys, idle, "2026-12-01", "ten", "11:00")
     assert code == 1
     assert "HH:MM" in jsonv.text(result["error"])
+
+
+def admin_holds(
+    capsys: pytest.CaptureFixture[str], workspace: Workspace, date: str
+) -> list[dict[str, jsonv.JSON]]:
+    code, result = call(capsys, workspace, "goto", "admin", "--date", date)
+    assert code == 0
+    return [jsonv.obj(entry) for entry in jsonv.arr(result["holds"])]
+
+
+@needs_chromium
+def test_goto_admin_lists_who_holds_what_for_the_date(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    call(capsys, fresh_app, "login", "--as", "admin")
+    (hold,) = admin_holds(capsys, fresh_app, date)
+    assert hold["space"] == "a1-d3"
+    assert hold["owner"] == "rahim.khan"
+    assert hold["times"] == "all day"
+    assert hold["can_cancel"] is True
+
+
+@needs_chromium
+def test_an_admin_cancels_a_members_booking_and_the_owner_sees_cancelled_by_admin(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    booking_id = booking_id_of(capsys, fresh_app, date)
+    call(capsys, fresh_app, "login", "--as", "admin")
+    code, result = call(capsys, fresh_app, "cancel", booking_id)
+    assert code == 0
+    assert result["status"] == "Cancelled by admin"
+    assert admin_holds(capsys, fresh_app, date) == []
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "free"
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    (entry,) = my_bookings(capsys, fresh_app)
+    assert entry["status_text"] == "Cancelled by admin"
