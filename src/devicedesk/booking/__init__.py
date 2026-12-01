@@ -10,9 +10,18 @@ from devicedesk.booking._clock import (
 )
 from devicedesk.booking._records import (
     SMOKE_PRINCIPAL_ID,
+    Booking,
     BookingStatus,
     Canceller,
     DeskBooking,
+    RoomBooking,
+)
+from devicedesk.booking._slots import (
+    MAX_SLOTS_PER_BOOKING,
+    SLOT_COUNT,
+    SlotRange,
+    slot_ending_at,
+    slot_starting_at,
 )
 from devicedesk.booking._state import (
     DeskState,
@@ -29,7 +38,10 @@ from devicedesk.booking._state import (
 __all__ = [
     "BOOKING_WINDOW_DAYS",
     "DHAKA",
+    "MAX_SLOTS_PER_BOOKING",
+    "SLOT_COUNT",
     "SMOKE_PRINCIPAL_ID",
+    "Booking",
     "BookingStatus",
     "Bookings",
     "Canceller",
@@ -39,7 +51,9 @@ __all__ = [
     "Owner",
     "Reason",
     "Refusal",
+    "RoomBooking",
     "RoomState",
+    "SlotRange",
     "SlotState",
     "SpaceState",
     "State",
@@ -48,5 +62,7 @@ __all__ = [
     "initials_of",
     "is_work_day",
     "local_today",
+    "slot_ending_at",
+    "slot_starting_at",
     "system_clock",
 ]

@@ -3,15 +3,16 @@ from collections.abc import Callable
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from devicedesk.booking import Bookings, Clock, DeskBooking, Refusal
+from devicedesk.booking import Booking, Bookings, Clock, Refusal
 from devicedesk.identity import Admin, Member
 from devicedesk.layout import Layout
 from devicedesk.web._views import (
     MY_BOOKINGS_ADDRESS,
+    booking_started,
     booking_view,
+    booking_when,
+    booking_where,
     cancel_refusal_view,
-    date_label,
-    desk_where,
 )
 
 type CurrentActor = Callable[[Request], Member | Admin | None]
@@ -30,7 +31,7 @@ def add_my_bookings_routes(
     render: Render,
 ) -> None:
     def cancellation_page(
-        request: Request, actor: Member | Admin, booking_id: int, result: DeskBooking | Refusal
+        request: Request, actor: Member | Admin, booking_id: int, result: Booking | Refusal
     ) -> Response:
         if isinstance(result, Refusal):
             shown = cancel_refusal_view(result)
@@ -42,6 +43,7 @@ def add_my_bookings_routes(
                 booking_id=booking_id,
                 where=None,
                 date_text=None,
+                started=False,
                 refusal=shown,
             )
             response.status_code = shown.status
@@ -52,8 +54,9 @@ def add_my_bookings_routes(
             actor,
             title="Cancel a Booking",
             booking_id=booking_id,
-            where=desk_where(layout, result.desk_id),
-            date_text=date_label(result.date),
+            where=booking_where(layout, result),
+            date_text=booking_when(result),
+            started=booking_started(result, clock),
             refusal=None,
         )
 

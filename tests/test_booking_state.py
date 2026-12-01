@@ -166,7 +166,7 @@ def test_json_state_has_the_agreed_shape(bookings: Bookings) -> None:
     assert room["kind"] == "room"
     assert room["capacity"] == 8
     assert room["state"] == "free"
-    assert room["slots"][0] == {"start": "09:00", "end": "09:30", "state": "free"}
+    assert room["slots"][0] == {"start": "09:00", "end": "09:30", "state": "free", "owner": None}
 
 
 class BookingStateMachine(RuleBasedStateMachine):

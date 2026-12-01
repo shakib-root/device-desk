@@ -2,7 +2,7 @@ import datetime as dt
 from dataclasses import dataclass
 from enum import StrEnum
 
-from devicedesk.booking._records import DeskBooking
+from devicedesk.booking._records import Booking
 
 
 class SpaceState(StrEnum):
@@ -24,12 +24,16 @@ class Reason(StrEnum):
     NOT_OWNER = "not_owner"
     ALREADY_CANCELLED = "already_cancelled"
     BOOKING_ENDED = "booking_ended"
+    TOO_LONG = "too_long"
+    OVERLAP = "overlap"
+    SLOT_ENDED = "slot_ended"
+    INVALID_SLOTS = "invalid_slots"
 
 
 @dataclass(frozen=True, slots=True)
 class Refusal:
     reason: Reason
-    existing: DeskBooking | None = None
+    existing: Booking | None = None
 
 
 def initials_of(name: str) -> str:
@@ -76,12 +80,19 @@ class SlotState:
     start: dt.time
     end: dt.time
     state: SpaceState
+    owner: Owner | None = None
 
     def to_json(self) -> dict[str, object]:
+        owner = (
+            None
+            if self.owner is None
+            else {"initials": self.owner.initials, "name": self.owner.name}
+        )
         return {
             "start": self.start.strftime("%H:%M"),
             "end": self.end.strftime("%H:%M"),
             "state": self.state.value,
+            "owner": owner,
         }
 
 

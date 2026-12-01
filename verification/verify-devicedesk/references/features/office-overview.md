@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-- A card for the Hall, the Square Room and the Meeting Room, each saying how many Spaces are free on the chosen date ("10 of 10 free").
+- A card for the Hall, the Square Room and the Meeting Room, each saying how many Spaces are free on the chosen date ("10 of 10 free"). The Meeting Room card adds ", 1 partly booked" or ", you hold a Slot" when it applies.
 - A date picker; dates outside the Booking Window show "Read-only: outside the booking window".
 - The Smoke-test Desk is never counted or shown.
 

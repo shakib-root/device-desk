@@ -56,6 +56,7 @@ SIGN_IN_NEXT = f"{INVOCATION} login --as member"
 
 
 DHAKA = ZoneInfo("Asia/Dhaka")
+EN_DASH = chr(0x2013)
 FRIDAY = 4
 SATURDAY = 5
 
@@ -994,3 +995,206 @@ def test_a_dry_run_cancel_reports_a_refusal_like_a_real_one(
     code, result = call(capsys, fresh_app, "cancel", "999", "--dry-run")
     assert code == 1
     assert result["next"] == f"{INVOCATION} goto my-bookings"
+
+
+def book_room_at(
+    capsys: pytest.CaptureFixture[str],
+    workspace: Workspace,
+    date: str,
+    start: str,
+    end: str,
+    *extra: str,
+    room: str = "mr1",
+) -> tuple[int, Result]:
+    return call(
+        capsys,
+        workspace,
+        "book",
+        "room",
+        room,
+        "--date",
+        date,
+        "--start",
+        start,
+        "--end",
+        end,
+        *extra,
+    )
+
+
+def room_slots(
+    capsys: pytest.CaptureFixture[str], workspace: Workspace, date: str
+) -> dict[str, jsonv.JSON]:
+    room = desk_states(capsys, workspace, date)["mr1"]
+    return {
+        jsonv.text(jsonv.obj(slot)["start"]): jsonv.obj(slot)["state"]
+        for slot in jsonv.arr(room["slots"])
+    }
+
+
+@needs_chromium
+def test_booking_the_meeting_room_makes_it_mine_for_me_and_partly_booked_for_others(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    code, booked = book_room_at(capsys, fresh_app, date, "10:00", "11:30")
+    assert code == 0
+    assert booked["ok"] is True
+    assert f"/meeting-rooms?date={date}" in jsonv.text(booked["url"])
+    assert "Meeting Room" in jsonv.text(booked["summary"])
+    assert f"10:00{EN_DASH}11:30" in jsonv.text(booked["summary"])
+    assert desk_states(capsys, fresh_app, date)["mr1"]["state"] == "mine"
+    mine = room_slots(capsys, fresh_app, date)
+    assert [mine[start] for start in ("09:30", "10:00", "10:30", "11:00", "11:30")] == [
+        "free",
+        "mine",
+        "mine",
+        "mine",
+        "free",
+    ]
+    call(capsys, fresh_app, "login", "--as", "sara.jahan@example.com")
+    room = desk_states(capsys, fresh_app, date)["mr1"]
+    assert room["state"] == "partly_booked"
+    slot = jsonv.obj(jsonv.arr(room["slots"])[2])
+    assert slot["state"] == "taken"
+    assert slot["owner"] == {"initials": "RA", "name": "rahim.khan"}
+
+
+@needs_chromium
+def test_booking_the_meeting_room_leaves_the_timeline_open_for_a_screenshot(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    book_room_at(capsys, fresh_app, work_day_ahead(), "10:00", "11:00")
+    code, shot = call(capsys, fresh_app, "screenshot", "room.png", "--viewport", "phone")
+    assert code == 0
+    assert Path(jsonv.text(shot["path"])).is_file()
+    code, tree = call(capsys, fresh_app, "snapshot")
+    assert code == 0
+    assert "Meeting Room, capacity 8, mine" in jsonv.text(tree["snapshot"])
+
+
+@needs_chromium
+@pytest.mark.parametrize(
+    ("start", "end", "message"),
+    [
+        ("10:00", "12:30", "at most 2 hours"),
+        ("10:15", "11:00", "half hour"),
+        ("11:00", "10:30", "end after the start"),
+    ],
+)
+def test_a_refused_room_booking_is_an_error_that_says_what_to_do_next(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace, start: str, end: str, message: str
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = book_room_at(capsys, fresh_app, date, start, end)
+    assert code == 1
+    assert message in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} state --date {date}"
+    assert desk_states(capsys, fresh_app, date)["mr1"]["state"] == "free"
+
+
+@needs_chromium
+def test_overlapping_another_members_room_booking_is_an_error(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    book_room_at(capsys, fresh_app, date, "10:00", "11:00")
+    call(capsys, fresh_app, "login", "--as", "sara.jahan@example.com")
+    code, result = book_room_at(capsys, fresh_app, date, "10:30", "11:30")
+    assert code == 1
+    assert "already held" in jsonv.text(result["error"])
+    code, back_to_back = book_room_at(capsys, fresh_app, date, "11:00", "12:00")
+    assert code == 0
+    assert back_to_back["ok"] is True
+
+
+@needs_chromium
+def test_a_room_booking_on_a_friday_is_an_error(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = book_room_at(capsys, fresh_app, next_friday(), "10:00", "11:00")
+    assert code == 1
+    assert "isn't a Work Day" in jsonv.text(result["error"])
+
+
+@needs_chromium
+def test_booking_an_unknown_room_names_the_command_that_lists_them(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = book_room_at(capsys, fresh_app, work_day_ahead(), "10:00", "11:00", room="mr9")
+    assert code == 1
+    assert "mr9" in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} state"
+
+
+@needs_chromium
+def test_a_dry_run_room_booking_says_what_would_happen_and_books_nothing(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = book_room_at(capsys, fresh_app, date, "10:00", "11:00", "--dry-run")
+    assert code == 0
+    assert result["dry_run"] is True
+    assert "mr1" in jsonv.text(result["summary"])
+    assert desk_states(capsys, fresh_app, date)["mr1"]["state"] == "free"
+
+
+@needs_chromium
+def test_a_dry_run_room_booking_reports_a_refusal_like_a_real_one(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = book_room_at(capsys, fresh_app, work_day_ahead(), "10:00", "13:00", "--dry-run")
+    assert code == 1
+    assert "at most 2 hours" in jsonv.text(result["error"])
+
+
+@needs_chromium
+def test_a_room_booking_shows_in_my_bookings_and_can_be_cancelled(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    book_room_at(capsys, fresh_app, date, "10:00", "11:30")
+    (entry,) = my_bookings(capsys, fresh_app)
+    assert entry["where"] == "Meeting Room"
+    assert jsonv.text(entry["when"]).endswith(f"10:00{EN_DASH}11:30")
+    assert entry["can_cancel"] is True
+    code, cancelled = call(capsys, fresh_app, "cancel", str(entry["id"]))
+    assert code == 0
+    assert cancelled["status"] == "Cancelled by you"
+    assert desk_states(capsys, fresh_app, date)["mr1"]["state"] == "free"
+
+
+def test_a_room_booking_without_times_says_how_to_give_them(
+    idle: Workspace, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, result = call(capsys, idle, "book", "room", "mr1", "--date", "2026-12-01")
+    assert code == 1
+    assert "--start" in jsonv.text(result["error"])
+    assert "--end" in jsonv.text(result["error"])
+    assert jsonv.text(result["next"]).startswith(f"{INVOCATION} book room mr1 --date 2026-12-01")
+
+
+def test_times_only_apply_to_rooms(idle: Workspace, capsys: pytest.CaptureFixture[str]) -> None:
+    code, result = call(
+        capsys, idle, "book", "desk", "a1-d3", "--date", "2026-12-01", "--start", "10:00"
+    )
+    assert code == 1
+    assert "rooms" in jsonv.text(result["error"])
+    assert jsonv.text(result["next"]).startswith(INVOCATION)
+
+
+def test_a_time_that_is_not_hh_mm_is_refused_with_an_example(
+    idle: Workspace, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, result = book_room_at(capsys, idle, "2026-12-01", "ten", "11:00")
+    assert code == 1
+    assert "HH:MM" in jsonv.text(result["error"])

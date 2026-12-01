@@ -6,6 +6,7 @@
 <p><a class="back-link" href="{{ refusal.link_address }}" data-refusal-link>{{ refusal.link_text }}</a></p>
 {% else %}
 <p class="booking-subject"><strong>{{ where }}</strong> on <strong>{{ date_text }}</strong></p>
+{% if started %}<p class="note">This Booking has already started. Cancelling it frees all of it, including the part that has already begun.</p>{% endif %}
 <form class="confirm-form" method="post" action="/bookings/{{ booking_id }}/cancel">
   <button type="submit">Confirm cancellation</button>
   <a class="back-link" href="/my-bookings">Keep it</a>
