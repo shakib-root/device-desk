@@ -8,7 +8,12 @@ from devicedesk.booking._clock import (
     local_today,
     system_clock,
 )
-from devicedesk.booking._records import SMOKE_PRINCIPAL_ID, BookingStatus, DeskBooking
+from devicedesk.booking._records import (
+    SMOKE_PRINCIPAL_ID,
+    BookingStatus,
+    Canceller,
+    DeskBooking,
+)
 from devicedesk.booking._state import (
     DeskState,
     Owner,
@@ -27,6 +32,7 @@ __all__ = [
     "SMOKE_PRINCIPAL_ID",
     "BookingStatus",
     "Bookings",
+    "Canceller",
     "Clock",
     "DeskBooking",
     "DeskState",

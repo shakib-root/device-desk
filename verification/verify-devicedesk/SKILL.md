@@ -17,7 +17,7 @@ Output is JSON. Add `--human` to read it yourself. Every command that writes acc
 
 1. `reset` starts this checkout's app on an empty database (test login on, a free port). `seed --scenario empty` does the same and names the scenario. `doctor` then confirms Chromium launches and reports the running app's `git_sha`, which must be your checkout's `git rev-parse HEAD`.
 2. `login --as member` (or `admin`, or any email) signs in through test login.
-3. `goto floor-plan [--area hall|square-room|meeting-rooms] [--date YYYY-MM-DD]` opens the page. `my-bookings` and `admin` answer 404 until their tickets land. `book desk <id> --date YYYY-MM-DD` books a Desk as the signed-in Member (`--dry-run` checks without booking) and leaves the Area page open for `screenshot`; see `references/features/desk-booking.md`.
+3. `goto floor-plan [--area hall|square-room|meeting-rooms] [--date YYYY-MM-DD]` opens the page. `goto my-bookings` opens My bookings and lists each Booking with its id; `admin` answers 404 until its ticket lands. `book desk <id> --date YYYY-MM-DD` books a Desk as the signed-in Member (`--dry-run` checks without booking) and leaves the Area page open for `screenshot`; see `references/features/desk-booking.md`. `cancel <booking-id>` cancels one of your Bookings (same `--dry-run`) and leaves My bookings open; see `references/features/my-bookings.md`.
 4. Check the result:
    - `state --date YYYY-MM-DD` is the JSON of every Space, with no scraping. `state --diff <earlier.json>` also writes a `state-diff`.
    - `snapshot` is the accessibility tree: what a screen-reader user gets.

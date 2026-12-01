@@ -423,6 +423,8 @@ class DeskStateMachine(RuleBasedStateMachine):
         self.now = at(2026, 11, 29)
         self.holders: dict[tuple[str, dt.date], str] = {}
         self.days: dict[tuple[str, dt.date], str] = {}
+        self.made: dict[int, tuple[str, str, dt.date]] = {}
+        self.ended_by_cancelling: set[int] = set()
 
     def teardown(self) -> None:
         shutil.rmtree(self.directory, ignore_errors=True)
@@ -459,6 +461,7 @@ class DeskStateMachine(RuleBasedStateMachine):
             assert isinstance(result, DeskBooking), result
             self.holders[desk_id, date] = owner
             self.days[owner, date] = desk_id
+            self.made[result.id] = (owner, desk_id, date)
         else:
             assert isinstance(result, Refusal), result
             assert result.reason is expected, (result, expected)
@@ -469,6 +472,74 @@ class DeskStateMachine(RuleBasedStateMachine):
                 assert result.existing.desk_id == self.days[owner, date]
             else:
                 assert result.existing is None
+
+    @rule(actor=st.sampled_from(EVERY_ACTOR), booking_id=st.integers(min_value=1, max_value=30))
+    def cancel(self, actor: Actor, booking_id: int) -> None:
+        owner = SMOKE_PRINCIPAL_ID if isinstance(actor, SmokePrincipal) else actor.id
+        expected = self.expected_cancellation(actor, owner, booking_id)
+        result = self.bookings.cancel(actor, booking_id, self.clock)
+        preview = self.bookings.check_cancellation(actor, booking_id, self.clock)
+        if expected is None:
+            assert isinstance(result, DeskBooking), result
+            assert result.status is BookingStatus.CANCELLED
+            assert result.id == booking_id
+            _, desk_id, date = self.made[booking_id]
+            del self.holders[desk_id, date]
+            del self.days[owner, date]
+            self.ended_by_cancelling.add(booking_id)
+            self.the_cancelled_desk_is_free_for_everyone_now(desk_id, date)
+        else:
+            assert result == Refusal(expected), (result, expected)
+            assert preview == Refusal(expected), (preview, expected)
+
+    def the_cancelled_desk_is_free_for_everyone_now(self, desk_id: str, date: dt.date) -> None:
+        if desk_id == self.layout.smoke_test_desk.id:
+            return
+        for viewer in PEOPLE:
+            state = self.bookings.state_for_date(viewer, date, self.clock)
+            assert isinstance(state, State)
+            desk = next(
+                space
+                for space in state.spaces
+                if isinstance(space, DeskState) and space.id == desk_id
+            )
+            assert desk.state is SpaceState.FREE
+            assert desk.owner is None
+
+    def expected_cancellation(self, actor: Actor, owner: str, booking_id: int) -> Reason | None:
+        made = self.made.get(booking_id)
+        if made is None:
+            return Reason.UNKNOWN_BOOKING
+        made_owner, desk_id, date = made
+        checks = (
+            (
+                isinstance(actor, SmokePrincipal) and desk_id != self.layout.smoke_test_desk.id,
+                Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE,
+            ),
+            (made_owner != owner, Reason.NOT_OWNER),
+            (booking_id in self.ended_by_cancelling, Reason.ALREADY_CANCELLED),
+            (date < self.today(), Reason.BOOKING_ENDED),
+        )
+        return next((reason for violated, reason in checks if violated), None)
+
+    @invariant()
+    def only_active_bookings_appear_in_a_members_upcoming_list(self) -> None:
+        for person in PEOPLE:
+            listed = self.bookings.list_bookings(person, self.clock)
+            assert not isinstance(listed, Refusal)
+            upcoming = [booking for booking in listed if booking.is_upcoming(self.clock)]
+            wanted = {
+                booking_id
+                for booking_id, (owner, _, date) in self.made.items()
+                if owner == person.id
+                and booking_id not in self.ended_by_cancelling
+                and date >= self.today()
+            }
+            assert {booking.id for booking in upcoming} == wanted
+            assert listed[: len(upcoming)] == tuple(upcoming)
+            assert [booking.date for booking in upcoming] == sorted(
+                booking.date for booking in upcoming
+            )
 
     def expected(self, actor: Actor, owner: str, desk_id: str, date: dt.date) -> Reason | None:
         smoke_desk = self.layout.smoke_test_desk.id

@@ -11,6 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from devicedesk.booking import Bookings, Clock, Refusal, State, is_work_day, local_today
 from devicedesk.identity import Admin, Member, actor_for_test_login
 from devicedesk.layout import load_layout
+from devicedesk.web._booking_routes import add_my_bookings_routes
 from devicedesk.web._desk_routes import add_desk_booking_routes
 from devicedesk.web._session import (
     local_path_or_home,
@@ -118,6 +119,16 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
         )
 
     add_desk_booking_routes(
+        app,
+        layout=layout,
+        bookings=bookings,
+        clock=clock,
+        current_actor=current_actor,
+        sign_in_redirect=sign_in_redirect,
+        render=render,
+    )
+
+    add_my_bookings_routes(
         app,
         layout=layout,
         bookings=bookings,

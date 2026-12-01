@@ -28,6 +28,7 @@ ALL_COMMANDS = [
     "login",
     "goto",
     "book",
+    "cancel",
     "state",
     "snapshot",
     "screenshot",
@@ -43,6 +44,7 @@ WRITES = {
     "login",
     "goto",
     "book",
+    "cancel",
     "state",
     "screenshot",
     "console",
@@ -254,6 +256,11 @@ ERROR_CASES = [
         ["book", "desk", "a1-d1", "--date", "tomorrow"], "idle", id="a booking on a bad date"
     ),
     pytest.param(["book", "room", "mr1", "--date", "2026-12-01"], "idle", id="a room booking"),
+    pytest.param(["cancel"], "idle", id="a cancel without a booking id"),
+    pytest.param(["cancel", "first"], "idle", id="a cancel with an id that isn't a number"),
+    pytest.param(["cancel", "1"], "empty", id="a cancel with no app"),
+    pytest.param(["cancel", "1"], "idle", id="a cancel when the app is down"),
+    pytest.param(["cancel", "1", "--dry-run"], "idle", id="a dry-run cancel when the app is down"),
     pytest.param(
         ["book", "desk", "a1-d1", "--date", "2026-12-01"], "empty", id="a booking with no app"
     ),
@@ -366,7 +373,7 @@ def test_dry_run_changes_nothing(live: Workspace, capsys: pytest.CaptureFixture[
         "server-log": ["server-log", "--save"],
         "cleanup": ["cleanup"],
     }
-    assert set(attempts) == WRITES
+    assert set(attempts) == WRITES - {"cancel"}
     for name, argv in attempts.items():
         code, result = call(capsys, live, *argv, "--dry-run")
         assert code == 0, name
@@ -648,7 +655,7 @@ def test_goto_before_signing_in_says_to_log_in(
 def test_goto_a_page_that_does_not_exist_yet_says_so(
     capsys: pytest.CaptureFixture[str], signed_in: Workspace
 ) -> None:
-    code, result = call(capsys, signed_in, "goto", "my-bookings")
+    code, result = call(capsys, signed_in, "goto", "admin")
     assert code == 1
     assert "404" in jsonv.text(result["error"])
     assert result["next"] == f"{INVOCATION} goto floor-plan"
@@ -846,3 +853,144 @@ def test_a_dry_run_booking_reports_a_refusal_like_a_real_one(
     )
     assert code == 1
     assert "isn't a Work Day" in jsonv.text(result["error"])
+
+
+def my_bookings(
+    capsys: pytest.CaptureFixture[str], workspace: Workspace
+) -> list[dict[str, jsonv.JSON]]:
+    code, result = call(capsys, workspace, "goto", "my-bookings")
+    assert code == 0
+    return [jsonv.obj(entry) for entry in jsonv.arr(result["bookings"])]
+
+
+def booking_id_of(capsys: pytest.CaptureFixture[str], workspace: Workspace, date: str) -> str:
+    found = [entry for entry in my_bookings(capsys, workspace) if entry["date"] == date]
+    assert len(found) == 1
+    return str(found[0]["id"])
+
+
+@needs_chromium
+def test_my_bookings_lists_each_booking_with_its_id_and_status(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    assert my_bookings(capsys, fresh_app) == []
+    date = work_day_ahead()
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    (entry,) = my_bookings(capsys, fresh_app)
+    assert entry["date"] == date
+    assert entry["where"] == "Hall, Desk 3"
+    assert entry["status"] == "upcoming"
+    assert entry["can_cancel"] is True
+    assert str(entry["id"]).isdigit()
+
+
+@needs_chromium
+def test_cancelling_frees_the_desk_for_everyone_and_keeps_the_booking_in_history(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    booking_id = booking_id_of(capsys, fresh_app, date)
+    code, result = call(capsys, fresh_app, "cancel", booking_id)
+    assert code == 0
+    assert result["booking"] == int(booking_id)
+    assert "Cancelled" in jsonv.text(result["summary"])
+    assert "Hall, Desk 3" in jsonv.text(result["summary"])
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "free"
+    (entry,) = my_bookings(capsys, fresh_app)
+    assert entry["status"] == "cancelled"
+    assert entry["status_text"] == "Cancelled by you"
+    assert entry["can_cancel"] is False
+    call(capsys, fresh_app, "login", "--as", "sara.jahan@example.com")
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "free"
+
+
+@needs_chromium
+def test_cancelling_leaves_my_bookings_open_for_a_screenshot(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    call(capsys, fresh_app, "cancel", booking_id_of(capsys, fresh_app, date))
+    code, tree = call(capsys, fresh_app, "snapshot")
+    assert code == 0
+    assert "Cancelled by you" in jsonv.text(tree["snapshot"])
+
+
+@needs_chromium
+def test_cancelling_someone_elses_booking_is_an_error_that_says_what_to_do_next(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    booking_id = booking_id_of(capsys, fresh_app, date)
+    call(capsys, fresh_app, "login", "--as", "sara.jahan@example.com")
+    code, result = call(capsys, fresh_app, "cancel", booking_id)
+    assert code == 1
+    assert "belongs to someone else" in jsonv.text(result["error"])
+    assert result["next"] == f"{INVOCATION} goto my-bookings"
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "mine"
+
+
+@needs_chromium
+def test_cancelling_an_unknown_booking_names_the_command_that_lists_them(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = call(capsys, fresh_app, "cancel", "999")
+    assert code == 1
+    assert result["next"] == f"{INVOCATION} goto my-bookings"
+
+
+@needs_chromium
+def test_cancelling_twice_is_an_error(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    booking_id = booking_id_of(capsys, fresh_app, date)
+    call(capsys, fresh_app, "cancel", booking_id)
+    code, result = call(capsys, fresh_app, "cancel", booking_id)
+    assert code == 1
+    assert "already cancelled" in jsonv.text(result["error"])
+
+
+@needs_chromium
+def test_cancelling_before_signing_in_says_to_log_in(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    code, result = call(capsys, fresh_app, "cancel", "1")
+    assert code == 1
+    assert result["next"] == SIGN_IN_NEXT
+
+
+@needs_chromium
+def test_a_dry_run_cancel_says_what_would_happen_and_cancels_nothing(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    booking_id = booking_id_of(capsys, fresh_app, date)
+    code, result = call(capsys, fresh_app, "cancel", booking_id, "--dry-run")
+    assert code == 0
+    assert result["dry_run"] is True
+    assert booking_id in jsonv.text(result["summary"])
+    assert "Hall, Desk 3" in jsonv.text(result["summary"])
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "mine"
+
+
+@needs_chromium
+def test_a_dry_run_cancel_reports_a_refusal_like_a_real_one(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "member")
+    code, result = call(capsys, fresh_app, "cancel", "999", "--dry-run")
+    assert code == 1
+    assert result["next"] == f"{INVOCATION} goto my-bookings"

@@ -7,7 +7,8 @@
 - Typed refusals: `outside_window`, `not_work_day`, `desk_taken`, `already_booked_that_day` (carries the existing Booking, shown as a link to its Area page for that date), `unknown_space`, `smoke_principal_out_of_scope`.
 - Only the Smoke Principal can book the Smoke-test Desk (`smoke-d1`). A Member asking for it gets `unknown_space` (404 on the web). The Smoke Principal has no web route yet.
 - State: `free`, `mine` (the viewer holds it), `taken` (someone else, with `owner.initials` and `owner.name`). Dates outside the window render read-only with no Book control; Fridays and Saturdays show "Not a Work Day" and no Book control.
-- Not built yet: cancelling, My bookings, Blocks (so `blocked` never appears), Room Bookings.
+- Cancelling and My bookings are in [my-bookings.md](my-bookings.md): a cancelled Desk is `free` again on the next State read and can be booked straight away.
+- Not built yet: Blocks (so `blocked` never appears), Room Bookings.
 
 ## User path
 

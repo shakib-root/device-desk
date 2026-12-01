@@ -20,6 +20,10 @@ class Reason(StrEnum):
     NOT_WORK_DAY = "not_work_day"
     DESK_TAKEN = "desk_taken"
     ALREADY_BOOKED_THAT_DAY = "already_booked_that_day"
+    UNKNOWN_BOOKING = "unknown_booking"
+    NOT_OWNER = "not_owner"
+    ALREADY_CANCELLED = "already_cancelled"
+    BOOKING_ENDED = "booking_ended"
 
 
 @dataclass(frozen=True, slots=True)
