@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "dry_run": true,
+  "summary": "Dry run: block would Block office and cancel 3 Booking(s).",
+  "would": [
+    "open http://127.0.0.1:34989/admin/blocks/new?scope=office&from=2026-12-03&to=2026-12-03",
+    "press Confirm Block for office"
+  ],
+  "cancels": [
+    "Booking 1: rahim.khan Hall, Desk 3 Thu 3 Dec, all day",
+    "Booking 3: sara.jahan Hall, Desk 4 Thu 3 Dec, all day",
+    "Booking 2: rahim.khan Meeting Room Thu 3 Dec, 10:00–11:00"
+  ]
+}

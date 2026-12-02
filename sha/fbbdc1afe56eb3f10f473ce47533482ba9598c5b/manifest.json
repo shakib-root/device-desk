@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "kind": "state",
+      "path": "state-2026-12-03.json",
+      "viewport": null,
+      "note": "Before the Block: Desks 3 and 4 taken, Meeting Room held 10:00-11:00"
+    },
+    {
+      "kind": "log",
+      "path": "block-preview.json",
+      "viewport": null,
+      "note": "block office --dry-run: the preview lists the 3 Bookings the Office Block would cancel"
+    },
+    {
+      "kind": "screenshot",
+      "path": "admin-before-desktop.png",
+      "viewport": "desktop",
+      "note": "Admin page before blocking: no active Blocks and the Block form"
+    },
+    {
+      "kind": "screenshot",
+      "path": "admin-after-desktop.png",
+      "viewport": "desktop",
+      "note": "Admin page after the Office Block: it is listed with a Lift button"
+    },
+    {
+      "kind": "screenshot",
+      "path": "admin-after-phone.png",
+      "viewport": "phone",
+      "note": "Admin page after the Office Block, phone"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-blocked-desktop.png",
+      "viewport": "desktop",
+      "note": "Hall on Thu 3 Dec under the Office Block: every Desk blocked"
+    },
+    {
+      "kind": "screenshot",
+      "path": "hall-blocked-phone.png",
+      "viewport": "phone",
+      "note": "Hall on Thu 3 Dec under the Office Block, phone"
+    },
+    {
+      "kind": "screenshot",
+      "path": "room-blocked-desktop.png",
+      "viewport": "desktop",
+      "note": "Meeting Room blocked, no booking form"
+    },
+    {
+      "kind": "screenshot",
+      "path": "room-blocked-phone.png",
+      "viewport": "phone",
+      "note": "Meeting Room blocked, phone"
+    },
+    {
+      "kind": "state",
+      "path": "state-2026-12-03-2.json",
+      "viewport": null,
+      "note": "Office Block: every Space free/taken to blocked"
+    },
+    {
+      "kind": "state-diff",
+      "path": "state-diff-2026-12-03.json",
+      "viewport": null,
+      "note": "Office Block: every Space free/taken to blocked"
+    }
+  ]
+}

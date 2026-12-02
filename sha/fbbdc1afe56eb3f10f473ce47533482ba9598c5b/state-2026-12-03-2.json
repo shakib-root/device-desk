@@ -1,0 +1,259 @@
+{
+  "date": "2026-12-03",
+  "readonly": false,
+  "spaces": [
+    {
+      "id": "a1-d1",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 1",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d2",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 2",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d3",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 3",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d4",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 4",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d5",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 5",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d6",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 6",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d7",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 7",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d8",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 8",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d9",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 9",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a1-d10",
+      "kind": "desk",
+      "area": "hall",
+      "label": "Desk 10",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a2-d1",
+      "kind": "desk",
+      "area": "square-room",
+      "label": "Desk 1",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a2-d2",
+      "kind": "desk",
+      "area": "square-room",
+      "label": "Desk 2",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a2-d3",
+      "kind": "desk",
+      "area": "square-room",
+      "label": "Desk 3",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a2-d4",
+      "kind": "desk",
+      "area": "square-room",
+      "label": "Desk 4",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a2-d5",
+      "kind": "desk",
+      "area": "square-room",
+      "label": "Desk 5",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a2-d6",
+      "kind": "desk",
+      "area": "square-room",
+      "label": "Desk 6",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "a2-d7",
+      "kind": "desk",
+      "area": "square-room",
+      "label": "Desk 7",
+      "state": "blocked",
+      "owner": null
+    },
+    {
+      "id": "mr1",
+      "kind": "room",
+      "label": "Meeting Room",
+      "capacity": 8,
+      "state": "blocked",
+      "slots": [
+        {
+          "start": "09:00",
+          "end": "09:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "09:30",
+          "end": "10:00",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "10:00",
+          "end": "10:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "10:30",
+          "end": "11:00",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "11:00",
+          "end": "11:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "11:30",
+          "end": "12:00",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "12:00",
+          "end": "12:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "12:30",
+          "end": "13:00",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "13:00",
+          "end": "13:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "13:30",
+          "end": "14:00",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "14:00",
+          "end": "14:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "14:30",
+          "end": "15:00",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "15:00",
+          "end": "15:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "15:30",
+          "end": "16:00",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "16:00",
+          "end": "16:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "16:30",
+          "end": "17:00",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "17:00",
+          "end": "17:30",
+          "state": "blocked",
+          "owner": null
+        },
+        {
+          "start": "17:30",
+          "end": "18:00",
+          "state": "blocked",
+          "owner": null
+        }
+      ]
+    }
+  ]
+}
