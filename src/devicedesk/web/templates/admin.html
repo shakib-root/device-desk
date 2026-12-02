@@ -5,6 +5,40 @@
 <p class="refusal" role="alert" data-refusal="{{ refusal.reason }}">{{ refusal.message }}</p>
 <p><a class="back-link" href="/" data-refusal-link>Back to the Office Overview</a></p>
 {% else %}
+<section class="blocks" aria-labelledby="blocks-heading" data-blocks>
+  <h2 id="blocks-heading">Blocks</h2>
+  {% if blocks %}
+  <ul class="block-list">
+    {% for block in blocks %}
+    <li class="block-item" data-block-id="{{ block.id }}" data-block-scope="{{ block.scope }}" data-block-kind="{{ block.scope_kind }}" data-from="{{ block.from_date }}" data-to="{{ block.to_date }}">
+      <span class="block-scope">{{ block.scope_text }}</span>
+      <span class="block-range">{{ block.range_text }}</span>
+      <form class="lift-form" method="post" action="{{ block.lift_address }}">
+        <button type="submit" aria-label="{{ block.lift_label }}">Lift</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="note" data-no-blocks>No active Blocks.</p>
+  {% endif %}
+  <form class="block-form" method="get" action="{{ new_block_address }}">
+    <label for="block-scope">Block</label>
+    <select id="block-scope" name="scope">
+      {% for group in scope_groups %}
+      <optgroup label="{{ group.name }}">
+        {% for option in group.options %}<option value="{{ option.value }}">{{ option.label }}</option>{% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+    <label for="block-from">From</label>
+    <input id="block-from" type="date" name="from" value="{{ today }}" min="{{ today }}" required>
+    <label for="block-to">To</label>
+    <input id="block-to" type="date" name="to" value="{{ today }}" min="{{ today }}" required>
+    <button type="submit">Preview Block</button>
+    <span class="form-hint">Both dates are included. You'll see which Bookings it cancels before it takes effect.</span>
+  </form>
+</section>
 {% include "_date_picker.html" %}
 {% for section in sections %}
 <section class="admin-section" aria-labelledby="admin-{{ loop.index }}">

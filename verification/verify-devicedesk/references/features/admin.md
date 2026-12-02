@@ -7,7 +7,7 @@
 - **Admin cancel.** An Admin cancels any Member's active Booking until it ends, through the same cancel page as My bookings (`/bookings/<id>/cancel`). The cancel page adds "This is someone else's Booking. They will see it marked "cancelled by admin"". Confirming redirects to `/admin?date=<the Booking's date>`. The Booking records `cancelled_by = admin`, and its Owner sees "Cancelled by admin" on My bookings. An Admin cancelling their own Booking records `owner` ("Cancelled by you") and returns to My bookings.
 - Refusals are the same as for Owners: `unknown_booking` (404), `already_cancelled` (409), `booking_ended` (409). A Member cancelling someone else's Booking still gets `not_owner` (403). The Admin can't cancel a Smoke Principal Booking (`not_owner`); it isn't shown in the admin view either.
 - **No booking for someone else.** The admin view has no booking control, and no page takes an owner. A request to book a Desk or the Meeting Room (GET confirm page or POST) carrying `owner`, `owner_id`, `member`, `member_id`, `for` or `on_behalf_of` is refused with HTTP 403 `data-refusal="booking_for_someone_else"` and books nothing. A Booking is always made for the signed-in actor.
-- Not built yet: Blocks.
+- The admin page also lists active Blocks with a Lift button and a form to preview a new one: see [blocks.md](blocks.md). `goto admin` returns them as `blocks`.
 
 ## User path
 

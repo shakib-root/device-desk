@@ -32,6 +32,19 @@ MIGRATIONS: tuple[str, ...] = (
         ON bookings (owner_id, local_date)
         WHERE kind = 'desk' AND status = 'active';
     """,
+    """
+    CREATE TABLE blocks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        scope TEXT NOT NULL,
+        from_date TEXT NOT NULL,
+        to_date TEXT NOT NULL,
+        created_by TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        lifted_at TEXT,
+        CHECK (to_date >= from_date)
+    );
+    CREATE INDEX blocks_by_dates ON blocks (from_date, to_date) WHERE lifted_at IS NULL;
+    """,
 )
 
 

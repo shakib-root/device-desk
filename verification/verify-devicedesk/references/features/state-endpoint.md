@@ -19,7 +19,7 @@
 }
 ```
 
-States: `free`, `mine`, `taken` (with `owner` initials and name), `partly_booked` (rooms only), `blocked`. Desks are `mine` or `taken` once booked (see [desk-booking.md](desk-booking.md)); `mine` has `owner: null`, `taken` has `{"initials": "RK", "name": "Rahim Khan"}`. A room's Slots follow the same rule. The room itself is `mine` when the viewer holds any Slot, `taken` when every Slot is held by others, `partly_booked` when some are, else `free` (see [room-booking.md](room-booking.md)). `blocked` arrives with Blocks.
+States: `free`, `mine`, `taken` (with `owner` initials and name), `partly_booked` (rooms only), `blocked`. Desks are `mine` or `taken` once booked (see [desk-booking.md](desk-booking.md)); `mine` has `owner: null`, `taken` has `{"initials": "RK", "name": "Rahim Khan"}`. A room's Slots follow the same rule. The room itself is `mine` when the viewer holds any Slot, `taken` when every Slot is held by others, `partly_booked` when some are, else `free` (see [room-booking.md](room-booking.md)). `blocked` is a Space under an active Block for that date (see [blocks.md](blocks.md)): a Desk has `owner: null`, and a blocked Meeting Room is `blocked` with every Slot `blocked`. An Office Block blocks every listed Space.
 
 ## CLI
 

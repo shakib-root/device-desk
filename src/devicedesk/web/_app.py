@@ -12,6 +12,7 @@ from devicedesk.booking import Bookings, Clock, Refusal, State, is_work_day, loc
 from devicedesk.identity import Admin, Member, actor_for_test_login
 from devicedesk.layout import load_layout
 from devicedesk.web._admin_routes import add_admin_routes
+from devicedesk.web._block_routes import add_block_routes
 from devicedesk.web._booking_routes import add_my_bookings_routes
 from devicedesk.web._desk_routes import add_desk_booking_routes
 from devicedesk.web._room_routes import add_room_booking_routes
@@ -126,6 +127,7 @@ def create_app(settings: Settings, clock: Clock) -> FastAPI:
         add_room_booking_routes,
         add_my_bookings_routes,
         add_admin_routes,
+        add_block_routes,
     ):
         add_routes(
             app,

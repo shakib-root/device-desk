@@ -78,8 +78,21 @@ def _room_summary(slots: tuple[SlotState, ...]) -> SpaceState:
 
 
 def room_state(
-    room: MeetingRoom, viewer_id: str, date: dt.date, held: tuple[HeldRoom, ...]
+    room: MeetingRoom,
+    viewer_id: str,
+    date: dt.date,
+    held: tuple[HeldRoom, ...],
+    *,
+    blocked: bool,
 ) -> RoomState:
+    if blocked:
+        return RoomState(
+            id=room.id,
+            label=room.label,
+            capacity=room.capacity,
+            state=SpaceState.BLOCKED,
+            slots=tuple(SlotState(start, end, SpaceState.BLOCKED) for start, end in SLOT_TIMES),
+        )
     slots = tuple(
         _slot_state(room.id, viewer_id, date, number, held) for number in range(len(SLOT_TIMES))
     )

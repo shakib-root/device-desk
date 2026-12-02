@@ -48,6 +48,18 @@ CANCEL_BUTTON = "Confirm cancellation"
 SUBJECT = re.compile(r'class="booking-subject">(?P<subject>.*?)</p>', re.DOTALL)
 REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 TAG = re.compile(r"<[^>]+>")
+OFFICE_SCOPE = "office"
+BLOCK_BUTTON = "Confirm Block"
+BLOCK_EXAMPLE_IDS = {
+    "desk": ("a1-d3", "--from", "YYYY-MM-DD", "--to", "YYYY-MM-DD"),
+    "room": ("mr1", "--from", "YYYY-MM-DD", "--to", "YYYY-MM-DD"),
+    "office": ("--from", "YYYY-MM-DD", "--to", "YYYY-MM-DD"),
+}
+BLOCK_KIND = re.compile(r'data-block-kind="(?P<kind>[a-z]+)"')
+AFFECTED = re.compile(
+    r'<li class="affected-booking" data-affected-booking-id="(?P<id>\d+)">(?P<text>.*?)</li>',
+    re.DOTALL,
+)
 REFUSAL = re.compile(r'data-refusal="(?P<reason>[a-z_]+)"[^>]*>(?P<message>.*?)</p>', re.DOTALL)
 
 
@@ -230,6 +242,7 @@ def goto(workspace: Workspace, args: Args) -> Result:
         status = response.status if response else 0
         listed = _read_bookings(page) if page_name == "my-bookings" and status < 400 else None
         holds = _read_holds(page) if page_name == "admin" and status < 400 else None
+        blocks = _read_blocks(page) if page_name == "admin" and status < 400 else None
     if urlsplit(final).path == SIGN_IN_PATH:
         raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
     if page_name == "admin" and status == FORBIDDEN:
@@ -253,6 +266,8 @@ def goto(workspace: Workspace, args: Args) -> Result:
         result["bookings"] = listed
     if holds is not None:
         result["holds"] = holds
+    if blocks is not None:
+        result["blocks"] = blocks
     return result
 
 
@@ -289,7 +304,7 @@ def _read_holds(page: Page) -> list[jsonv.JSON]:
 
 
 def _booking_error(reason: str, message: str, date: str) -> CtlError:
-    if reason in {"desk_taken", "already_booked_that_day"}:
+    if reason in {"desk_taken", "already_booked_that_day", "blocked"}:
         return CtlError(message, invoke("state", "--date", date))
     return CtlError(message, invoke("state"))
 
@@ -541,6 +556,209 @@ def cancel(workspace: Workspace, args: Args) -> Result:
         "summary": f"Cancelled Booking {booking_id}: {what}.",
         "booking": booking_id,
         "status": outcome,
+        "url": final,
+    }
+
+
+def _read_blocks(page: Page) -> list[jsonv.JSON]:
+    found: list[jsonv.JSON] = []
+    for item in page.locator("li[data-block-id]").all():
+        found.append(
+            {
+                "id": int(item.get_attribute("data-block-id") or "0"),
+                "scope": item.get_attribute("data-block-scope") or "",
+                "kind": item.get_attribute("data-block-kind") or "",
+                "from": item.get_attribute("data-from") or "",
+                "to": item.get_attribute("data-to") or "",
+                "what": item.locator(".block-scope").inner_text(),
+                "when": item.locator(".block-range").inner_text(),
+            }
+        )
+    return found
+
+
+def _block_error(reason: str, message: str, kind: str) -> CtlError:
+    if reason == "not_admin":
+        return CtlError(message, invoke("login", "--as", "admin"))
+    if reason == "unknown_space":
+        return CtlError(message, invoke("state"))
+    return CtlError(message, invoke("block", kind, *BLOCK_EXAMPLE_IDS[kind]))
+
+
+def _block_scope(args: Args) -> str:
+    kind = args.text("kind")
+    space_id = args.maybe("space_id")
+    if kind == "office":
+        if space_id is not None:
+            raise CtlError(
+                "An Office Block covers every Space, so it takes no id.",
+                invoke(
+                    "block",
+                    "office",
+                    "--from",
+                    args.text("from_date"),
+                    "--to",
+                    args.text("to_date"),
+                ),
+            )
+        return OFFICE_SCOPE
+    if space_id is None:
+        raise CtlError(
+            f"Say which {kind} to block. The state command lists the ids.",
+            invoke("block", kind, *BLOCK_EXAMPLE_IDS[kind]),
+        )
+    return space_id
+
+
+def _read_preview(body: str) -> tuple[str, list[str]]:
+    kind = BLOCK_KIND.search(body)
+    affected = [
+        f"Booking {found.group('id')}: {_text_of(found.group('text'))}"
+        for found in AFFECTED.finditer(body)
+    ]
+    return (kind.group("kind") if kind else ""), affected
+
+
+def _wrong_kind(kind: str, found: str, scope: str) -> CtlError:
+    return CtlError(
+        f"'{scope}' is a {found}, not a {kind}.",
+        invoke("block", found, scope, "--from", "YYYY-MM-DD", "--to", "YYYY-MM-DD"),
+    )
+
+
+def _preview_block(workspace: Workspace, target: str, kind: str, scope: str) -> Result:
+    base = target.split("/admin/", maxsplit=1)[0]
+    status, body = _fetch_page(workspace, target, base)
+    if status in REDIRECT_STATUSES:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    refusal = REFUSAL.search(body)
+    if refusal is not None:
+        raise _block_error(refusal.group("reason"), _text_of(refusal.group("message")), kind)
+    if status >= 400:
+        raise CtlError(
+            f"The Block preview answered HTTP {status}.", invoke("server-log", "--tail", "20")
+        )
+    found, affected = _read_preview(body)
+    if found != kind:
+        raise _wrong_kind(kind, found, scope)
+    result = dry_run(
+        f"block would Block {scope} and cancel {len(affected)} Booking(s).",
+        [f"open {target}", f"press {BLOCK_BUTTON} for {scope}"],
+    )
+    result["cancels"] = list(affected)
+    return result
+
+
+def _raise_if_block_refused(page: Page, kind: str) -> None:
+    if urlsplit(page.url).path == SIGN_IN_PATH:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    refusal = page.locator("[data-refusal]")
+    if refusal.count():
+        reason = refusal.first.get_attribute("data-refusal") or "refused"
+        raise _block_error(reason, _text_of(refusal.first.inner_text()), kind)
+
+
+def block(workspace: Workspace, args: Args) -> Result:
+    kind = args.text("kind")
+    scope = _block_scope(args)
+    first = args.text("from_date")
+    last = args.text("to_date")
+    base = server.target_url(workspace, args.maybe("url"))
+    target = f"{base}/admin/blocks/new?scope={quote(scope, safe='')}&from={first}&to={last}"
+    if args.flag("dry_run"):
+        return _preview_block(workspace, target, kind, scope)
+    with open_page(workspace, "block") as page:
+        try:
+            response = page.goto(target)
+        except PlaywrightError as error:
+            raise _unreachable(base, error) from error
+        settle(page)
+        _raise_if_block_refused(page, kind)
+        if response is not None and response.status >= 400:
+            raise CtlError(
+                f"The Block preview answered HTTP {response.status}.",
+                invoke("server-log", "--tail", "20"),
+            )
+        found, affected = _read_preview(page.content())
+        if found != kind:
+            raise _wrong_kind(kind, found, scope)
+        subject = _text_of(page.locator(".booking-subject").inner_text())
+        page.get_by_role("button", name=BLOCK_BUTTON).click()
+        settle(page)
+        _raise_if_block_refused(page, kind)
+        final = page.url
+        listed = _read_blocks(page)
+    created = [
+        entry
+        for entry in listed
+        if jsonv.obj(entry)["scope"] == scope
+        and jsonv.obj(entry)["from"] == first
+        and jsonv.obj(entry)["to"] == last
+    ]
+    block_id = jsonv.obj(created[-1])["id"] if created else None
+    write_json(workspace.page_file, {"url": final})
+    return {
+        "ok": True,
+        "summary": f"Blocked {subject}: {len(affected)} Booking(s) cancelled.",
+        "block": block_id,
+        "scope": scope,
+        "from": first,
+        "to": last,
+        "cancelled": list(affected),
+        "url": final,
+    }
+
+
+def _lift_error(message: str) -> CtlError:
+    return CtlError(message, invoke("goto", "admin"))
+
+
+def _admin_page_body(workspace: Workspace, base: str) -> str:
+    status, body = _fetch_page(workspace, f"{base}{ADMIN_PATH}", base)
+    if status in REDIRECT_STATUSES:
+        raise CtlError("The app sent you to the sign-in page: you aren't signed in.", SIGN_IN_NEXT)
+    refusal = REFUSAL.search(body)
+    if refusal is not None:
+        raise _block_error(refusal.group("reason"), _text_of(refusal.group("message")), "office")
+    return body
+
+
+def lift(workspace: Workspace, args: Args) -> Result:
+    block_id = args.number("block_id")
+    if block_id is None:
+        raise _lift_error("Say which Block to lift.")
+    base = server.target_url(workspace, args.maybe("url"))
+    unknown = f"There's no active Block {block_id}. goto admin lists the active Blocks."
+    if args.flag("dry_run"):
+        if f'data-block-id="{block_id}"' not in _admin_page_body(workspace, base):
+            raise _lift_error(unknown)
+        return dry_run(
+            f"lift would lift Block {block_id}. Cancelled Bookings stay cancelled.",
+            [f"open {base}{ADMIN_PATH}", f"press Lift for Block {block_id}"],
+        )
+    with open_page(workspace, "lift") as page:
+        try:
+            page.goto(f"{base}{ADMIN_PATH}")
+        except PlaywrightError as error:
+            raise _unreachable(base, error) from error
+        settle(page)
+        _raise_if_block_refused(page, "office")
+        entry = page.locator(f'li[data-block-id="{block_id}"]')
+        if not entry.count():
+            raise _lift_error(unknown)
+        what = _text_of(entry.inner_text()).removesuffix(" Lift")
+        entry.locator("button").click()
+        settle(page)
+        _raise_if_block_refused(page, "office")
+        final = page.url
+        still_listed = page.locator(f'li[data-block-id="{block_id}"]').count() > 0
+    if still_listed:
+        raise _lift_error(f"Block {block_id} is still listed after pressing Lift.")
+    write_json(workspace.page_file, {"url": final})
+    return {
+        "ok": True,
+        "summary": f"Lifted Block {block_id}: {what}. Cancelled Bookings stay cancelled.",
+        "block": block_id,
         "url": final,
     }
 

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if refusal %}
+<p class="refusal" role="alert" data-refusal="{{ refusal.reason }}">{{ refusal.message }}</p>
+<p><a class="back-link" href="{{ refusal.link_address }}" data-refusal-link>{{ refusal.link_text }}</a></p>
+{% else %}
+<p class="booking-subject" data-block-scope="{{ preview.scope }}" data-block-kind="{{ preview.scope_kind }}"><strong>{{ preview.scope_text }}</strong> from <strong>{{ preview.range_text }}</strong></p>
+<p class="note" data-block-count="{{ preview.affected|length }}">{{ preview.count_text }}</p>
+{% if preview.affected %}
+<ul class="affected-bookings">
+  {% for booking in preview.affected %}
+  <li class="affected-booking" data-affected-booking-id="{{ booking.booking_id }}">
+    <span class="hold-owner" title="{{ booking.owner_email }}">{{ booking.owner_name }}</span>
+    <span class="affected-where">{{ booking.where }}</span>
+    <span class="hold-times">{{ booking.when }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p class="note">Until the Block ends or an Admin lifts it, nobody can book {{ preview.scope_text }}. Lifting it doesn't bring cancelled Bookings back.</p>
+<form class="confirm-form" method="post" action="{{ create_address }}">
+  <input type="hidden" name="scope" value="{{ preview.scope }}">
+  <input type="hidden" name="from" value="{{ preview.from_date }}">
+  <input type="hidden" name="to" value="{{ preview.to_date }}">
+  <button type="submit">Confirm Block</button>
+  <a class="back-link" href="{{ back_address }}">Don't block</a>
+</form>
+{% endif %}
+{% endblock %}

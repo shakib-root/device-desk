@@ -8,7 +8,7 @@
 - Typed refusals: `too_long` (422), `overlap` (409; carries the Member's own Booking when it is their own clash, shown as a link to My bookings), `slot_ended` (422), `invalid_slots` (422: a time off the half hour, outside 09:00 to 18:00, or an end that isn't after the start), `outside_window` (422), `not_work_day` (422), `unknown_space` (404), `smoke_principal_out_of_scope` (403; the Smoke Principal can't book rooms).
 - Cancelling is in [my-bookings.md](my-bookings.md): the Owner can cancel until the Booking ends, and cancelling one that has already started frees all of it.
 - State: each Slot is `free`, `mine` or `taken` (with `owner`); the room is `mine` when the viewer holds any Slot (even if every Slot is held), else `taken` when every Slot is held, else `partly_booked` when some are held, else `free`.
-- Not built yet: Blocks (so `blocked` never appears).
+- A blocked Meeting Room refuses Bookings with `blocked` (409, "Meeting Room is blocked on ..."): see [blocks.md](blocks.md).
 
 ## User path
 

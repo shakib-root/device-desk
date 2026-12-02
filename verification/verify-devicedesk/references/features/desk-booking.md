@@ -8,7 +8,7 @@
 - Only the Smoke Principal can book the Smoke-test Desk (`smoke-d1`). A Member asking for it gets `unknown_space` (404 on the web). The Smoke Principal has no web route yet.
 - State: `free`, `mine` (the viewer holds it), `taken` (someone else, with `owner.initials` and `owner.name`). Dates outside the window render read-only with no Book control; Fridays and Saturdays show "Not a Work Day" and no Book control.
 - Cancelling and My bookings are in [my-bookings.md](my-bookings.md): a cancelled Desk is `free` again on the next State read and can be booked straight away.
-- Not built yet: Blocks (so `blocked` never appears), Room Bookings.
+- A blocked Desk shows `blocked` with no Book link, and booking it is refused with `blocked` (409, "... is blocked on ..."): see [blocks.md](blocks.md).
 
 ## User path
 

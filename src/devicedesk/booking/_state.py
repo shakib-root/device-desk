@@ -29,6 +29,11 @@ class Reason(StrEnum):
     SLOT_ENDED = "slot_ended"
     INVALID_SLOTS = "invalid_slots"
     NOT_ADMIN = "not_admin"
+    BLOCKED = "blocked"
+    INVALID_RANGE = "invalid_range"
+    BLOCK_STARTS_IN_THE_PAST = "block_starts_in_the_past"
+    UNKNOWN_BLOCK = "unknown_block"
+    ALREADY_LIFTED = "already_lifted"
 
 
 @dataclass(frozen=True, slots=True)

@@ -488,3 +488,90 @@ select {
   grid-column: 2;
   grid-row: 1 / span 2;
 }
+
+.space-blocked,
+.slot-blocked {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0,
+    transparent 6px,
+    color-mix(in srgb, var(--blocked) 28%, transparent) 6px,
+    color-mix(in srgb, var(--blocked) 28%, transparent) 8px
+  );
+}
+
+.slot-blocked {
+  border-left-color: var(--blocked);
+}
+
+.space-blocked .space-state,
+.slot-blocked .slot-state {
+  color: var(--blocked);
+  font-weight: 700;
+}
+
+.blocks {
+  margin: 0 0 1.5rem;
+}
+
+.block-list,
+.affected-bookings {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+}
+
+.block-item,
+.affected-booking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--blocked);
+  border-radius: 8px;
+}
+
+.block-scope {
+  grid-column: 1;
+  font-weight: 600;
+}
+
+.block-range,
+.affected-where {
+  grid-column: 1;
+  color: var(--muted);
+}
+
+.affected-booking .hold-owner,
+.affected-booking .hold-times {
+  grid-column: 1;
+}
+
+.block-item .lift-form {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.block-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+}
+
+.block-form select,
+.block-form input,
+.block-form button,
+.lift-form button,
+.confirm-form button {
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 0 0.75rem;
+  font: inherit;
+}

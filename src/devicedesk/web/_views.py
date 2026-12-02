@@ -46,6 +46,11 @@ REFUSAL_STATUS = {
     Reason.SLOT_ENDED: 422,
     Reason.INVALID_SLOTS: 422,
     Reason.NOT_ADMIN: 403,
+    Reason.BLOCKED: 409,
+    Reason.INVALID_RANGE: 422,
+    Reason.BLOCK_STARTS_IN_THE_PAST: 422,
+    Reason.UNKNOWN_BLOCK: 404,
+    Reason.ALREADY_LIFTED: 409,
 }
 MY_BOOKINGS_ADDRESS = "/my-bookings"
 MEETING_ROOMS_ADDRESS = "/meeting-rooms"
@@ -275,7 +280,11 @@ def room_view(room: RoomState, date: dt.date, clock: Clock, can_book: bool) -> S
         visible_state_text=VISIBLE_STATE_TEXT[room.state],
         capacity=room.capacity,
         slots=tuple(_slot_view(slot) for slot in room.slots),
-        room_form=_room_form(room, date, clock) if can_book else None,
+        room_form=(
+            _room_form(room, date, clock)
+            if can_book and room.state is not SpaceState.BLOCKED
+            else None
+        ),
     )
 
 
@@ -380,6 +389,15 @@ def refusal_view(
             "and a Member can hold one Desk a day. Nothing was booked.",
             area_address(held_area, date),
             "See your Booking",
+            status,
+        )
+    if refusal.reason is Reason.BLOCKED:
+        return RefusalView(
+            refusal.reason.value,
+            f"{where} is blocked on {date_label(date)}, so nothing was booked. "
+            "Pick another Desk or another day.",
+            area_address(area, date),
+            f"Back to {area.name}",
             status,
         )
     if refusal.reason is Reason.OUTSIDE_WINDOW:

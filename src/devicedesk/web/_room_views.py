@@ -81,6 +81,8 @@ def room_refusal_view(refusal: Refusal, room: MeetingRoom, date: dt.date) -> Ref
         f"({MAX_SLOTS_PER_BOOKING} Slots), so nothing was booked. Pick a shorter time.",
         Reason.SLOT_ENDED: "That Slot has already ended today, so nothing was booked. Pick a Slot "
         "that hasn't ended: the one in progress can still be booked.",
+        Reason.BLOCKED: f"{room.label} is blocked on {date_label(date)}, so nothing was booked. "
+        "Pick another day.",
         Reason.INVALID_SLOTS: "Pick a start and an end on the half hour between 09:00 and 18:00, "
         "with the end after the start. Nothing was booked.",
         Reason.OUTSIDE_WINDOW: f"{date_label(date)} is outside the booking window. You can book "

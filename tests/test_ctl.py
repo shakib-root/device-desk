@@ -29,6 +29,8 @@ ALL_COMMANDS = [
     "goto",
     "book",
     "cancel",
+    "block",
+    "lift",
     "state",
     "snapshot",
     "screenshot",
@@ -45,6 +47,8 @@ WRITES = {
     "goto",
     "book",
     "cancel",
+    "block",
+    "lift",
     "state",
     "screenshot",
     "console",
@@ -374,7 +378,7 @@ def test_dry_run_changes_nothing(live: Workspace, capsys: pytest.CaptureFixture[
         "server-log": ["server-log", "--save"],
         "cleanup": ["cleanup"],
     }
-    assert set(attempts) == WRITES - {"cancel"}
+    assert set(attempts) == WRITES - {"cancel", "block", "lift"}
     for name, argv in attempts.items():
         code, result = call(capsys, live, *argv, "--dry-run")
         assert code == 0, name
@@ -1240,3 +1244,165 @@ def test_an_admin_cancels_a_members_booking_and_the_owner_sees_cancelled_by_admi
     call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
     (entry,) = my_bookings(capsys, fresh_app)
     assert entry["status_text"] == "Cancelled by admin"
+
+
+def admin_blocks(
+    capsys: pytest.CaptureFixture[str], workspace: Workspace, date: str
+) -> list[dict[str, jsonv.JSON]]:
+    code, result = call(capsys, workspace, "goto", "admin", "--date", date)
+    assert code == 0
+    return [jsonv.obj(entry) for entry in jsonv.arr(result["blocks"])]
+
+
+@needs_chromium
+def test_an_admin_blocks_a_desk_and_the_member_booking_it_covered_is_cancelled(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    call(capsys, fresh_app, "login", "--as", "admin")
+    code, result = call(capsys, fresh_app, "block", "desk", "a1-d3", "--from", date, "--to", date)
+    assert code == 0
+    assert result["ok"] is True
+    assert len(jsonv.arr(result["cancelled"])) == 1
+    assert "Hall, Desk 3" in jsonv.text(result["summary"])
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "blocked"
+    (listed,) = admin_blocks(capsys, fresh_app, date)
+    assert listed["id"] == result["block"]
+    assert listed["scope"] == "a1-d3"
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    (entry,) = my_bookings(capsys, fresh_app)
+    assert entry["status_text"] == "Cancelled by admin"
+    code, refused = call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    assert code == 1
+    assert "blocked" in jsonv.text(refused["error"])
+    assert refused["next"] == f"{INVOCATION} state --date {date}"
+
+
+@needs_chromium
+def test_a_dry_run_block_returns_the_preview_and_blocks_nothing(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "rahim.khan@example.com")
+    call(capsys, fresh_app, "book", "desk", "a1-d3", "--date", date)
+    call(capsys, fresh_app, "login", "--as", "admin")
+    code, result = call(
+        capsys, fresh_app, "block", "office", "--from", date, "--to", date, "--dry-run"
+    )
+    assert code == 0
+    assert result["dry_run"] is True
+    (cancelled,) = jsonv.arr(result["cancels"])
+    assert "rahim.khan" in jsonv.text(cancelled)
+    assert "Hall, Desk 3" in jsonv.text(cancelled)
+    assert admin_blocks(capsys, fresh_app, date) == []
+    assert desk_states(capsys, fresh_app, date)["a1-d3"]["state"] == "taken"
+
+
+@needs_chromium
+def test_an_office_block_blocks_every_space_and_lifting_frees_them(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "admin")
+    code, result = call(capsys, fresh_app, "block", "office", "--from", date, "--to", date)
+    assert code == 0
+    states = desk_states(capsys, fresh_app, date)
+    assert {jsonv.text(space["state"]) for space in states.values()} == {"blocked"}
+    code, lifted = call(capsys, fresh_app, "lift", str(result["block"]))
+    assert code == 0
+    assert "stay cancelled" in jsonv.text(lifted["summary"])
+    freed = desk_states(capsys, fresh_app, date)
+    assert {jsonv.text(space["state"]) for space in freed.values()} == {"free"}
+    assert admin_blocks(capsys, fresh_app, date) == []
+
+
+@needs_chromium
+def test_blocking_the_meeting_room_blocks_its_slots(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "admin")
+    code, _ = call(capsys, fresh_app, "block", "room", "mr1", "--from", date, "--to", date)
+    assert code == 0
+    assert desk_states(capsys, fresh_app, date)["mr1"]["state"] == "blocked"
+    assert set(room_slots(capsys, fresh_app, date).values()) == {"blocked"}
+
+
+BAD_BLOCKS = [
+    pytest.param(["desk", "a1-d3", "--from", "LATER", "--to", "DATE"], "before", "block desk"),
+    pytest.param(["desk", "a1-d3", "--from", "2020-01-05", "--to", "DATE"], "past", "block desk"),
+    pytest.param(["desk", "smoke-d1", "--from", "DATE", "--to", "DATE"], "no such", "state"),
+    pytest.param(["room", "a1-d3", "--from", "DATE", "--to", "DATE"], "a desk", "block desk"),
+    pytest.param(["desk", "--from", "DATE", "--to", "DATE"], "say which desk", "block desk"),
+    pytest.param(["office", "a1-d3", "--from", "DATE", "--to", "DATE"], "no id", "block office"),
+]
+
+
+@needs_chromium
+@pytest.mark.parametrize(("argv", "message", "next_start"), BAD_BLOCKS)
+def test_a_bad_block_is_an_error_that_says_what_to_do_next(
+    capsys: pytest.CaptureFixture[str],
+    fresh_app: Workspace,
+    argv: list[str],
+    message: str,
+    next_start: str,
+) -> None:
+    date = work_day_ahead()
+    later = work_day_ahead(3)
+    call(capsys, fresh_app, "login", "--as", "admin")
+    real = [part.replace("DATE", date).replace("LATER", later) for part in argv]
+    code, result = call(capsys, fresh_app, "block", *real)
+    assert code == 1
+    assert message in jsonv.text(result["error"]).lower()
+    assert jsonv.text(result["next"]).startswith(f"{INVOCATION} {next_start}")
+    assert admin_blocks(capsys, fresh_app, date) == []
+
+
+@needs_chromium
+def test_a_member_cannot_block_and_is_told_to_sign_in_as_an_admin(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "member")
+    for extra in ([], ["--dry-run"]):
+        code, result = call(
+            capsys, fresh_app, "block", "office", "--from", date, "--to", date, *extra
+        )
+        assert code == 1
+        assert result["next"] == f"{INVOCATION} login --as admin"
+
+
+@needs_chromium
+def test_blocking_before_signing_in_says_to_log_in(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    code, result = call(capsys, fresh_app, "block", "office", "--from", date, "--to", date)
+    assert code == 1
+    assert result["next"] == SIGN_IN_NEXT
+
+
+@needs_chromium
+def test_lifting_an_unknown_block_names_the_command_that_lists_them(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    call(capsys, fresh_app, "login", "--as", "admin")
+    for extra in ([], ["--dry-run"]):
+        code, result = call(capsys, fresh_app, "lift", "99", *extra)
+        assert code == 1
+        assert result["next"] == f"{INVOCATION} goto admin"
+
+
+@needs_chromium
+def test_a_dry_run_lift_lifts_nothing(
+    capsys: pytest.CaptureFixture[str], fresh_app: Workspace
+) -> None:
+    date = work_day_ahead()
+    call(capsys, fresh_app, "login", "--as", "admin")
+    _, made = call(capsys, fresh_app, "block", "desk", "a1-d3", "--from", date, "--to", date)
+    code, result = call(capsys, fresh_app, "lift", str(made["block"]), "--dry-run")
+    assert code == 0
+    assert result["dry_run"] is True
+    assert len(admin_blocks(capsys, fresh_app, date)) == 1

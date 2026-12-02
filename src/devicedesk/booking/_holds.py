@@ -35,7 +35,7 @@ class DayHolds:
     spaces: tuple[SpaceHolds, ...]
 
 
-def _times(booking: Booking) -> str:
+def times_of(booking: Booking) -> str:
     if isinstance(booking, DeskBooking):
         return ALL_DAY
     start = booking.starts_at.astimezone(DHAKA).time()
@@ -43,7 +43,7 @@ def _times(booking: Booking) -> str:
     return f"{start:%H:%M}{EN_DASH}{end:%H:%M}"
 
 
-def _space_id(booking: Booking) -> str:
+def space_id_of(booking: Booking) -> str:
     return booking.desk_id if isinstance(booking, DeskBooking) else booking.room_id
 
 
@@ -67,8 +67,8 @@ def held_on(
     )
     grouped: dict[str, list[Hold]] = {}
     for booking, name, email in found:
-        grouped.setdefault(_space_id(booking), []).append(
-            Hold(booking.id, name, email, _times(booking), not booking.has_ended(clock))
+        grouped.setdefault(space_id_of(booking), []).append(
+            Hold(booking.id, name, email, times_of(booking), not booking.has_ended(clock))
         )
     return {space_id: tuple(holds) for space_id, holds in grouped.items()}
 

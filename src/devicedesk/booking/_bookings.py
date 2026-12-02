@@ -5,6 +5,19 @@ from contextlib import closing, contextmanager
 from dataclasses import replace
 from pathlib import Path
 
+from devicedesk.booking._blocks import (
+    OFFICE_SCOPE,
+    Block,
+    BlockPreview,
+    active_blocks,
+    blocked_scopes,
+    cancel_by_admin,
+    find_block,
+    insert_block,
+    mark_lifted,
+    overlapping,
+    space_is_blocked,
+)
 from devicedesk.booking._clock import Clock, in_booking_window, local_today
 from devicedesk.booking._holds import DayHolds, day_holds, held_on
 from devicedesk.booking._records import (
@@ -93,15 +106,24 @@ class Bookings:
         if isinstance(actor, SmokePrincipal):
             return Refusal(Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE)
         held = self._held_desks(date)
+        with closing(connect(self._database)) as connection:
+            held_slots = held_rooms(connection, date)
+            scopes = blocked_scopes(connection, date)
+        everything = OFFICE_SCOPE in scopes
         desks = tuple(
-            self._desk_state(desk.id, area.id, desk.label, actor.id, held)
+            self._desk_state(
+                desk.id,
+                area.id,
+                desk.label,
+                actor.id,
+                held,
+                blocked=everything or desk.id in scopes,
+            )
             for area in self._layout.areas
             for desk in area.desks
         )
-        with closing(connect(self._database)) as connection:
-            held_slots = held_rooms(connection, date)
         rooms = tuple(
-            room_state(room, actor.id, date, held_slots)
+            room_state(room, actor.id, date, held_slots, blocked=everything or room.id in scopes)
             for room in self._layout.meeting_rooms.rooms
         )
         return State(
@@ -115,7 +137,7 @@ class Bookings:
         if refusal is not None:
             return refusal
         with closing(connect(self._database)) as connection:
-            return _conflict(connection, _owner_id(actor), desk_id, date)
+            return self._desk_conflict(connection, _owner_id(actor), desk_id, date)
 
     def book_desk(
         self, actor: Actor, desk_id: str, date: dt.date, clock: Clock
@@ -126,7 +148,7 @@ class Bookings:
         owner_id = _owner_id(actor)
         now = clock().astimezone(dt.UTC).isoformat()
         with self._write_transaction() as connection:
-            conflict = _conflict(connection, owner_id, desk_id, date)
+            conflict = self._desk_conflict(connection, owner_id, desk_id, date)
             if conflict is not None:
                 return conflict
             _record_member(connection, actor, now)
@@ -156,7 +178,9 @@ class Bookings:
             return refusal
         starts_at, ends_at = slots.instants(date)
         with closing(connect(self._database)) as connection:
-            return room_conflict(connection, _owner_id(actor), room_id, starts_at, ends_at)
+            return self._room_conflict(
+                connection, _owner_id(actor), room_id, date, (starts_at, ends_at)
+            )
 
     def book_room(
         self, actor: Actor, room_id: str, date: dt.date, slots: SlotRange, clock: Clock
@@ -170,7 +194,9 @@ class Bookings:
         starts_at, ends_at = slots.instants(date)
         now = clock().astimezone(dt.UTC).isoformat()
         with self._write_transaction() as connection:
-            conflict = room_conflict(connection, owner_id, room_id, starts_at, ends_at)
+            conflict = self._room_conflict(
+                connection, owner_id, room_id, date, (starts_at, ends_at)
+            )
             if conflict is not None:
                 return conflict
             _record_member(connection, actor, now)
@@ -219,6 +245,69 @@ class Bookings:
         return replace(
             allowed, status=BookingStatus.CANCELLED, cancelled_by=_canceller(actor, allowed)
         )
+
+    def preview_block(
+        self, actor: Actor, scope: str, from_date: dt.date, to_date: dt.date, clock: Clock
+    ) -> BlockPreview | Refusal:
+        refusal = self._block_refusal(actor, scope, from_date, to_date, clock)
+        if refusal is not None:
+            return refusal
+        with closing(connect(self._database)) as connection:
+            affected = overlapping(
+                connection,
+                scope,
+                from_date,
+                to_date,
+                smoke_desk_id=self._smoke_desk_id,
+                clock=clock,
+            )
+        return BlockPreview(scope, from_date, to_date, affected)
+
+    def create_block(
+        self, actor: Actor, scope: str, from_date: dt.date, to_date: dt.date, clock: Clock
+    ) -> Block | Refusal:
+        refusal = self._block_refusal(actor, scope, from_date, to_date, clock)
+        if refusal is not None:
+            return refusal
+        now = clock().astimezone(dt.UTC).isoformat()
+        with self._write_transaction() as connection:
+            _record_member(connection, actor, now)
+            block = insert_block(
+                connection, scope, from_date, to_date, created_by=_owner_id(actor), now=now
+            )
+            affected = overlapping(
+                connection,
+                scope,
+                from_date,
+                to_date,
+                smoke_desk_id=self._smoke_desk_id,
+                clock=clock,
+            )
+            cancel_by_admin(connection, affected, now)
+        return block
+
+    def lift_block(self, actor: Actor, block_id: int, clock: Clock) -> Block | Refusal:
+        refusal = self._block_admin_refusal(actor)
+        if refusal is not None:
+            return refusal
+        local_today(clock)
+        now = clock().astimezone(dt.UTC).isoformat()
+        with self._write_transaction() as connection:
+            block = find_block(connection, block_id)
+            if block is None:
+                return Refusal(Reason.UNKNOWN_BLOCK)
+            if block.lifted:
+                return Refusal(Reason.ALREADY_LIFTED)
+            mark_lifted(connection, block_id, now)
+        return replace(block, lifted=True)
+
+    def active_blocks(self, actor: Actor, clock: Clock) -> tuple[Block, ...] | Refusal:
+        refusal = self._block_admin_refusal(actor)
+        if refusal is not None:
+            return refusal
+        today = local_today(clock)
+        with closing(connect(self._database)) as connection:
+            return active_blocks(connection, today)
 
     def holds_on(self, actor: Actor, date: dt.date, clock: Clock) -> DayHolds | Refusal:
         if isinstance(actor, SmokePrincipal):
@@ -293,6 +382,47 @@ class Bookings:
             return Refusal(Reason.INVALID_SLOTS)
         return _room_time_refusal(date, slots, clock)
 
+    @staticmethod
+    def _block_admin_refusal(actor: Actor) -> Refusal | None:
+        if isinstance(actor, SmokePrincipal):
+            return Refusal(Reason.SMOKE_PRINCIPAL_OUT_OF_SCOPE)
+        if not isinstance(actor, Admin):
+            return Refusal(Reason.NOT_ADMIN)
+        return None
+
+    def _block_refusal(
+        self, actor: Actor, scope: str, from_date: dt.date, to_date: dt.date, clock: Clock
+    ) -> Refusal | None:
+        refusal = self._block_admin_refusal(actor)
+        if refusal is not None:
+            return refusal
+        if scope != OFFICE_SCOPE and scope not in self._desk_ids | self._room_ids:
+            return Refusal(Reason.UNKNOWN_SPACE)
+        if to_date < from_date:
+            return Refusal(Reason.INVALID_RANGE)
+        if from_date < local_today(clock):
+            return Refusal(Reason.BLOCK_STARTS_IN_THE_PAST)
+        return None
+
+    def _desk_conflict(
+        self, connection: sqlite3.Connection, owner_id: str, desk_id: str, date: dt.date
+    ) -> Refusal | None:
+        if space_is_blocked(connection, desk_id, date, self._smoke_desk_id):
+            return Refusal(Reason.BLOCKED)
+        return _conflict(connection, owner_id, desk_id, date)
+
+    def _room_conflict(
+        self,
+        connection: sqlite3.Connection,
+        owner_id: str,
+        room_id: str,
+        date: dt.date,
+        instants: tuple[dt.datetime, dt.datetime],
+    ) -> Refusal | None:
+        if space_is_blocked(connection, room_id, date, self._smoke_desk_id):
+            return Refusal(Reason.BLOCKED)
+        return room_conflict(connection, owner_id, room_id, *instants)
+
     def _held_desks(self, date: dt.date) -> dict[str, tuple[str, str]]:
         with closing(connect(self._database)) as connection:
             rows = connection.execute(
@@ -305,8 +435,16 @@ class Bookings:
 
     @staticmethod
     def _desk_state(
-        desk_id: str, area_id: str, label: str, viewer_id: str, held: dict[str, tuple[str, str]]
+        desk_id: str,
+        area_id: str,
+        label: str,
+        viewer_id: str,
+        held: dict[str, tuple[str, str]],
+        *,
+        blocked: bool,
     ) -> DeskState:
+        if blocked:
+            return DeskState(desk_id, area_id, label, SpaceState.BLOCKED, None)
         holder = held.get(desk_id)
         if holder is None:
             return DeskState(desk_id, area_id, label, SpaceState.FREE, None)

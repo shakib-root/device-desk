@@ -125,6 +125,31 @@ def _cancel(parser: argparse.ArgumentParser) -> None:
     _url(parser)
 
 
+def _block(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("kind", choices=("desk", "room", "office"), help="what to block")
+    parser.add_argument(
+        "space_id",
+        nargs="?",
+        help="the Desk or Meeting Room id, e.g. a1-d3 or mr1 (none for office)",
+    )
+    parser.add_argument(
+        "--from", dest="from_date", type=iso_date, required=True, help="first day, YYYY-MM-DD"
+    )
+    parser.add_argument(
+        "--to", dest="to_date", type=iso_date, required=True, help="last day, YYYY-MM-DD, included"
+    )
+    _url(parser)
+
+
+def _lift(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "block_id",
+        type=positive_number,
+        help="the Block id (goto admin lists the active Blocks)",
+    )
+    _url(parser)
+
+
 def _state(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--date", type=iso_date, help="the date to show, YYYY-MM-DD (default today)"
@@ -202,6 +227,14 @@ COMMANDS = (
         _cancel,
         commands.cancel,
     ),
+    Command(
+        "block",
+        "as an Admin, Block a Desk, the Meeting Room or the whole Office for a range of dates",
+        True,
+        _block,
+        commands.block,
+    ),
+    Command("lift", "as an Admin, lift an active Block", True, _lift, commands.lift),
     Command("state", "print the State of every Space as JSON", True, _state, commands.state),
     Command(
         "snapshot",

@@ -9,6 +9,7 @@ from devicedesk.booking import Bookings, Clock, Reason, Refusal, local_today
 from devicedesk.identity import Admin, Member
 from devicedesk.layout import Layout
 from devicedesk.web._admin_views import ADMIN_ADDRESS, admin_sections
+from devicedesk.web._block_views import NEW_BLOCK_ADDRESS, block_view, scope_groups
 from devicedesk.web._views import date_label
 
 type CurrentActor = Callable[[Request], Member | Admin | None]
@@ -55,6 +56,7 @@ def add_admin_routes(
         held = bookings.holds_on(actor, date, clock)
         if isinstance(held, Refusal):
             return refusal_page(request, actor, held.reason)
+        active = bookings.active_blocks(actor, clock)
         return render(
             request,
             "admin.html",
@@ -66,4 +68,8 @@ def add_admin_routes(
             readonly=False,
             workday=True,
             sections=admin_sections(layout, held),
+            blocks=[] if isinstance(active, Refusal) else [block_view(layout, b) for b in active],
+            scope_groups=scope_groups(layout),
+            today=local_today(clock).isoformat(),
+            new_block_address=NEW_BLOCK_ADDRESS,
         )

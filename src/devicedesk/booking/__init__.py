@@ -1,3 +1,4 @@
+from devicedesk.booking._blocks import OFFICE_SCOPE, AffectedBooking, Block, BlockPreview
 from devicedesk.booking._bookings import Bookings, is_work_day
 from devicedesk.booking._clock import (
     BOOKING_WINDOW_DAYS,
@@ -40,8 +41,12 @@ __all__ = [
     "BOOKING_WINDOW_DAYS",
     "DHAKA",
     "MAX_SLOTS_PER_BOOKING",
+    "OFFICE_SCOPE",
     "SLOT_COUNT",
     "SMOKE_PRINCIPAL_ID",
+    "AffectedBooking",
+    "Block",
+    "BlockPreview",
     "Booking",
     "BookingStatus",
     "Bookings",
