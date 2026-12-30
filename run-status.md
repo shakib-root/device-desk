@@ -181,3 +181,5 @@ Add a row each time you act at a gate.
 | 2026-12-30 10:54 | #12 | 2 | failed | implement session ended: success | script |  |  |  |
 | 2026-12-30 10:54 | #12 | 2 | triage | success | claude-opus-5-5 | 0 | 0.00 | 0.0 |
 | 2026-12-30 10:54 | #12 | 2 | triage | escalate | script |  |  |  |
+| 2026-12-30 10:54 | day | 2026-12-29 | end of build day | start | script |  |  |  |
+| 2026-12-30 10:54 | day | 2026-12-29 | maintain | success | claude-haiku-5-5 | 0 | 0.00 | 0.0 |
