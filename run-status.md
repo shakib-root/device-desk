@@ -170,3 +170,14 @@ Add a row each time you act at a gate.
 | 2026-12-01 16:00 | #11 | 1 | merged | #43 f3096b882d9a | script |  |  |  |
 | 2026-12-01 16:00 | #11 | 1 | deploy | skipped | script |  |  |  |
 | 2026-12-01 16:00 | #11 | 1 | done | merged #43; deploy skipped | script |  |  |  |
+| 2026-12-01 16:00 | #12 | 1 | start | 11: Blocks for a Space or the whole Office | script |  |  |  |
+| 2026-12-02 16:30 | #12 | 1 | implement | ok | claude-sonnet-5-5 | 12,213,622 | 3.91 | 1470.0 |
+| 2026-12-02 16:36 | #12 | 1 | local checks | pass | script |  |  |  |
+| 2026-12-02 16:36 | #12 | 1 | pull request | #44 (ui) | script |  |  |  |
+| 2026-12-02 16:39 | #12 | 1 | review | ok | claude-opus-5-5 | 305,818 | 3.03 | 3.4 |
+| 2026-12-02 16:39 | #12 | 1 | failed | 4 blocking review finding(s) | script |  |  |  |
+| 2026-12-02 16:39 | #12 | 2 | start | 11: Blocks for a Space or the whole Office | script |  |  |  |
+| 2026-12-30 10:54 | #12 | 2 | implement | success | claude-sonnet-5-5 | 9,112,905 | 2.73 | 39974.6 |
+| 2026-12-30 10:54 | #12 | 2 | failed | implement session ended: success | script |  |  |  |
+| 2026-12-30 10:54 | #12 | 2 | triage | success | claude-opus-5-5 | 0 | 0.00 | 0.0 |
+| 2026-12-30 10:54 | #12 | 2 | triage | escalate | script |  |  |  |
