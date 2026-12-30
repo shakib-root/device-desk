@@ -183,3 +183,14 @@ Add a row each time you act at a gate.
 | 2026-12-30 10:54 | #12 | 2 | triage | escalate | script |  |  |  |
 | 2026-12-30 10:54 | day | 2026-12-29 | end of build day | start | script |  |  |  |
 | 2026-12-30 10:54 | day | 2026-12-29 | maintain | success | claude-haiku-5-5 | 0 | 0.00 | 0.0 |
+| 2026-12-30 10:54 | day | 2026-12-29 | end of build day | done | script |  |  |  |
+| 2026-12-30 10:54 | PR #45 | c797bff9501a | review | success | claude-opus-5-5 | 0 | 0.00 | 0.0 |
+| 2026-12-30 10:54 | PR #45 | c797bff9501a | review | review session ended: success | script |  |  |  |
+| 2026-12-30 10:54 | #13 | 1 | start | 12: Hall sketch art, Office Overview cards and State washes | script |  |  |  |
+| 2026-12-30 10:54 | #13 | 1 | implement | success | claude-sonnet-5-5 | 0 | 0.00 | 0.0 |
+| 2026-12-30 10:54 | #13 | 1 | failed | implement session ended: success | script |  |  |  |
+| 2026-12-30 10:54 | #13 | 2 | start | 12: Hall sketch art, Office Overview cards and State washes | script |  |  |  |
+| 2026-12-30 10:54 | #13 | 2 | implement | success | claude-sonnet-5-5 | 0 | 0.00 | 0.0 |
+| 2026-12-30 10:54 | #13 | 2 | failed | implement session ended: success | script |  |  |  |
+| 2026-12-30 10:54 | #13 | 2 | triage | success | claude-opus-5-5 | 0 | 0.00 | 0.0 |
+| 2026-12-30 10:54 | #13 | 2 | triage | escalate | script |  |  |  |
